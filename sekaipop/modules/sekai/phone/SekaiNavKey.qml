@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
 
@@ -12,9 +11,6 @@ import qs.modules.common.widgets
 // pink dot ("something is waiting", used on About when an update exists).
 Item {
     id: root
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
 
     property string icon: ""
     property string label: ""
@@ -37,15 +33,15 @@ Item {
 
         capW: root.capW
         capH: root.capH
-        skew: 0.24 * mt.settingsLean
+        skew: 0.24 * Theme.settingsLean
         radius: 17
         lit: root.selected
         hovered: root.hovered
         pressed: area.pressed
-        flatShadow: mt.quickFlat
+        flatShadow: Theme.quickFlat
         ringExtra: 5
 
-        readonly property color ink: Qt.tint(mt.pInk, Qt.rgba(mt.colBorder.r, mt.colBorder.g, mt.colBorder.b, litP))
+        readonly property color ink: Qt.tint(Theme.pInk, Qt.rgba(Theme.colBorder.r, Theme.colBorder.g, Theme.colBorder.b, litP))
 
         Row {
             id: row
@@ -57,7 +53,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 size: 22
                 name: root.icon
-                fill: mt.iconFill
+                fill: Theme.iconFill
                 color: key.ink
             }
 
@@ -66,10 +62,10 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.label
                 color: key.ink
-                font.family: mt.fontFamily
+                font.family: Theme.fontFamily
                 font.pixelSize: 18
                 font.weight: Font.ExtraBold
-                font.styleName: mt.fontStyleBold
+                font.styleName: Theme.fontStyleBold
             }
         }
 
@@ -82,7 +78,7 @@ Item {
             radius: 7.5
             color: ScrapbookTheme.accentPink
             border.width: 2.5
-            border.color: mt.pLine
+            border.color: Theme.pLine
             antialiasing: true
         }
     }

@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
 
@@ -8,9 +7,6 @@ import qs.modules.common.widgets
 // when you point at it). Drawn by DockShelfCard.qml, which sets the size.
 Item {
     id: root
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
 
     required property var item
     required property color tint
@@ -26,7 +22,7 @@ Item {
         width: parent.width
         height: parent.height
         radius: 4
-        color: mt.lineShadow
+        color: Theme.lineShadow
         antialiasing: true
     }
 
@@ -36,8 +32,8 @@ Item {
         anchors.fill: parent
         radius: 4
         color: "#FFFFFF"
-        border.width: mt.borderWidth
-        border.color: mt.line
+        border.width: Theme.borderWidth
+        border.color: Theme.line
         antialiasing: true
 
         // the window: a dark inset with the picture in it
@@ -49,7 +45,7 @@ Item {
             height: card.height - root.margin - root.stripH
             color: Qt.darker(root.tint, 1.4)
             border.width: 2
-            border.color: mt.line
+            border.color: Theme.line
             antialiasing: true
 
             Image {
@@ -78,7 +74,7 @@ Item {
                 name: "image"
                 size: 20
                 weight: 700
-                color: mt.line
+                color: Theme.line
             }
         }
 
@@ -94,7 +90,7 @@ Item {
             maximumLineCount: 1
             text: root.item.name
             color: "#2B2D42"
-            font.family: mt.fontFamily
+            font.family: Theme.fontFamily
             font.pixelSize: 10
             font.weight: Font.Bold
             opacity: root.lifted ? 0 : 1

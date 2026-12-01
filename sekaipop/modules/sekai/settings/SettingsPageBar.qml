@@ -82,16 +82,6 @@ SettingsPage {
         }
 
         SettingToggle {
-            icon: "vertical_align_top"
-            label: "Auto-hide"
-            detail: SettingsService.get("bar.hideMode") === "auto"
-                ? "Away until the pointer touches the edge · windows use the whole screen"
-                : "Always shown"
-            checked: SettingsService.get("bar.hideMode") === "auto"
-            onToggled: SettingsService.set("bar.hideMode", checked ? "off" : "auto")
-        }
-
-        SettingToggle {
             icon: "monitor"
             label: "Separate bar per monitor"
             detail: BarLayoutService.perMonitor
@@ -122,53 +112,6 @@ SettingsPage {
                 label: modelData.label
                 checked: SettingsService.flag(modelData.key)
                 onToggled: SettingsService.toggle(modelData.key)
-            }
-        }
-
-        // The plugins' bar entries (docs/PLUGINS.md): one more module each, marked as a
-        // plugin, with a key to its own settings (Settings > Desktop > Plugins). Their switch
-        // is the plugin's (BarLayoutService.masterOn), off until turned on here.
-        Repeater {
-            model: PluginService.barModules
-
-            delegate: Item {
-                id: plugTile
-                required property var modelData
-
-                readonly property bool on: BarLayoutService.masterOn(modelData.id)
-
-                width: toggle.implicitWidth
-                height: toggle.implicitHeight
-
-                SettingToggle {
-                    id: toggle
-                    icon: plugTile.modelData.icon
-                    label: plugTile.modelData.label
-                    checked: plugTile.on
-                    detail: (plugTile.on ? "ON" : "OFF") + " · PLUGIN"
-                    onToggled: BarLayoutService.setMaster(plugTile.modelData.id, !plugTile.on)
-                }
-
-                // Sits over the tile's corner, as a separate key: the tile's own click stays
-                // the on / off switch.
-                PluginBadge {
-                    id: plugKey
-                    anchors.right: parent.right
-                    anchors.top: parent.top
-                    anchors.rightMargin: -4
-                    anchors.topMargin: -10
-                    kind: "cap"
-                    icon: "settings"
-                    text: "Settings"
-                    scale: plugArea.pressed ? 0.94 : 1
-
-                    MouseArea {
-                        id: plugArea
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: PluginService.askSettings(plugTile.modelData.id, page.screenName)
-                    }
-                }
             }
         }
 
@@ -312,7 +255,7 @@ SettingsPage {
                 QuickToggle {
                     kind: "round"
                     roundWidth: 74
-                    flatShadow: mt.quickFlat
+                    flatShadow: Theme.quickFlat
                     anchors.horizontalCenter: parent.horizontalCenter
                     icon: keyCell.modelData.icon
                     on: SettingsService.flag(keyCell.modelData.key)
@@ -326,8 +269,8 @@ SettingsPage {
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
                     text: keyCell.modelData.label
-                    color: mt.pInk
-                    font.family: mt.fontFamily
+                    color: Theme.pInk
+                    font.family: Theme.fontFamily
                     font.pixelSize: 15
                     font.weight: Font.DemiBold
                 }

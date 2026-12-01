@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.services
 import qs.modules.common
 import "../../common/functions/DisplayMath.js" as DM
@@ -13,9 +12,6 @@ import "../../common/functions/DisplayMath.js" as DM
 //   DisplayLayout { width: card.innerWidth }
 Item {
     id: root
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
 
     width: parent ? parent.width : 600
     height: 250
@@ -31,9 +27,9 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 22
-        color: mt.pSurfaceHover
+        color: Theme.pSurfaceHover
         border.width: 2
-        border.color: mt.pSurfaceDivider
+        border.color: Theme.pSurfaceDivider
         antialiasing: true
     }
 
@@ -41,8 +37,8 @@ Item {
         anchors.centerIn: parent
         visible: root.screens.length === 0
         text: "No screen is on"
-        color: mt.pInkSub
-        font.family: mt.fontFamily
+        color: Theme.pInkSub
+        font.family: Theme.fontFamily
         font.pixelSize: 16
     }
 
@@ -78,7 +74,7 @@ Item {
                 width: tile.width
                 height: tile.height
                 radius: 12
-                color: mt.pLineShadow
+                color: Theme.pLineShadow
                 antialiasing: true
             }
 
@@ -87,16 +83,16 @@ Item {
                 anchors.fill: parent
                 radius: 12
                 antialiasing: true
-                border.width: mt.borderWidth
-                border.color: mt.pLine
+                border.width: Theme.borderWidth
+                border.color: Theme.pLine
                 gradient: tile.isMain ? mainFill : null
-                color: tile.isMain ? mt.accentCyan : (area.containsMouse || tile.dragging ? mt.pSurfaceHover : mt.pSurface)
+                color: tile.isMain ? Theme.accentCyan : (area.containsMouse || tile.dragging ? Theme.pSurfaceHover : Theme.pSurface)
 
                 Gradient {
                     id: mainFill
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0; color: mt.accentCyan }
-                    GradientStop { position: 1; color: mt.accentMint }
+                    GradientStop { position: 0; color: Theme.accentCyan }
+                    GradientStop { position: 1; color: Theme.accentMint }
                 }
 
                 Column {
@@ -109,11 +105,11 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                         elide: Text.ElideRight
                         text: tile.r.name
-                        color: mt.pInk
-                        font.family: mt.fontFamily
+                        color: Theme.pInk
+                        font.family: Theme.fontFamily
                         font.pixelSize: Math.max(10, Math.min(17, tile.height / 4.5))
                         font.weight: Font.ExtraBold
-                        font.styleName: mt.fontStyleBold
+                        font.styleName: Theme.fontStyleBold
                     }
 
                     Text {
@@ -122,8 +118,8 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                         elide: Text.ElideRight
                         text: Math.round(tile.r.w) + " \u00d7 " + Math.round(tile.r.h)
-                        color: mt.pInkSub
-                        font.family: mt.fontFamily
+                        color: Theme.pInkSub
+                        font.family: Theme.fontFamily
                         font.pixelSize: Math.max(9, Math.min(13, tile.height / 6))
                     }
                 }

@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
 import "../../common/functions/LyricsMath.js" as LM
@@ -42,9 +41,6 @@ import "../../common/functions/LyricsMath.js" as LM
 Item {
     id: line
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
-
     property string text: ""
     property real lineStart: 0
     property real lineEnd: 0
@@ -55,9 +51,6 @@ Item {
     property real d: 0
     // A line that is only there (a message, not a lyric): no singing, no marker.
     property bool still: false
-    // Whole line at once: the line lights up when it starts, and there is no word hop, no
-    // squash and no bouncing marker (LyricsService.lineOnly, which is Word by word off).
-    property bool lineOnly: false
     // Word timing from an enhanced lyrics file (LyricsMath.spansFor); empty for most.
     property var marks: []
     // A voice that sings along with the line: its words and when it starts.
@@ -122,9 +115,6 @@ Item {
     readonly property int km: line.singing ? line.kmAny : -1
     readonly property real hopP: LM.hop(line.mainSp, line.kmAny, line.t)
     readonly property real pad: Math.round(line.px * 0.95)
-    // Line only: how lit the whole line is, a quick fade-in from the moment it starts.
-    readonly property real wholeLit: Math.max(0, Math.min(1, (line.t - line.lineStart) / 0.18))
-    readonly property real bgWholeLit: Math.max(0, Math.min(1, (line.t - line.bgStart) / 0.18))
 
     // Dimmed while the music is paused.
     property real dim: line.playing ? 1 : 0.62
@@ -147,7 +137,7 @@ Item {
     // The diamonds fly off the words of the tune, not the ad libs. A line that is still being
     // sung under the one that took the stage keeps flying them.
     onKmChanged: {
-        if (!line.lineOnly && line.singing && line.playing && line.km >= 0) {
+        if (line.singing && line.playing && line.km >= 0) {
             puff.x = line.center(line.mainIdx[line.km])
             puff.y = line.pad + line.px * 0.2
             puff.fire()
@@ -159,7 +149,7 @@ Item {
     // while playing, not when a seek jumps past it.
     readonly property bool done: !line.still && line.t >= line.lineEnd
     onDoneChanged: {
-        if (!line.lineOnly && line.done && line.playing && line.rush > 0.25 && line.index < line.curIndex
+        if (line.done && line.playing && line.rush > 0.25 && line.index < line.curIndex
                 && line.t - line.lineEnd < 0.35 && line.mainIdx.length > 0) {
             signoff.x = line.center(line.mainIdx[line.mainIdx.length - 1])
             signoff.y = line.pad + line.px * 0.2
@@ -202,14 +192,14 @@ Item {
                     readonly property real fullW: Math.round(wordItem.implicitWidth * cell.sizeK)
                     readonly property real gapW: modelData.gap ? Math.round(line.px * 0.3) : 0
                     readonly property var span: line.sp[index]
-                    readonly property real sungV: (line.litOn && span !== undefined) ? (line.lineOnly ? line.wholeLit : LM.sung(span, line.t)) : 0
+                    readonly property real sungV: (line.litOn && span !== undefined) ? LM.sung(span, line.t) : 0
                     // The wave before the line starts: word i hops when the line is
                     // (1 - d) of the way up, a little after the one before it.
                     readonly property real stagger: 0.13
                     readonly property real wave: Math.max(0, Math.min(1,
                         (1 - line.d) * (1 + stagger * (line.toks.length - 1)) - index * stagger))
-                    readonly property real lift: (!line.lineOnly && line.d > -0.01 && line.d < 1) ? Math.sin(Math.PI * wave) : 0
-                    readonly property real hitV: (!line.lineOnly && line.singing && line.playing) ? LM.hit(line.sp, index, line.t) : 0
+                    readonly property real lift: (line.d > -0.01 && line.d < 1) ? Math.sin(Math.PI * wave) : 0
+                    readonly property real hitV: (line.singing && line.playing) ? LM.hit(line.sp, index, line.t) : 0
 
                     width: gapW + fullW
                     height: wordItem.implicitHeight
@@ -223,7 +213,7 @@ Item {
                         pixelSize: line.px
                         withFill: line.litOn
                         sung: cell.sungV
-                        litColor: cell.ad ? mt.accentMint : mt.accentCyan
+                        litColor: cell.ad ? Theme.accentMint : Theme.accentCyan
                         scale: cell.sizeK * (1 + 0.11 * cell.lift)
                         rotation: cell.ad ? -3 : 0
                         transformOrigin: Item.Bottom
@@ -268,7 +258,7 @@ Item {
                 }
             }
 
-            visible: !line.blank && !line.lineOnly && marker.presence > 0.01
+            visible: !line.blank && marker.presence > 0.01
             x: ax + (bx - ax) * line.hopP
             y: line.pad - line.px * 0.16 - arch * line.px * marker.archK
             rotation: 180 * line.hopP
@@ -277,8 +267,8 @@ Item {
             DiamondDot {
                 anchors.centerIn: parent
                 lit: true
-                litColor: mt.accentMint
-                lineColor: mt.colBorder
+                litColor: Theme.accentMint
+                lineColor: Theme.colBorder
                 size: Math.round(line.px * 0.3)
             }
         }
@@ -288,7 +278,7 @@ Item {
             count: 6
             radius: line.px * 0.95
             size: Math.max(6, Math.round(line.px * 0.2))
-            colors: [mt.accentCyan, mt.accentMint, "#FFFFFF"]
+            colors: [Theme.accentCyan, Theme.accentMint, "#FFFFFF"]
         }
 
         // The sign-off of a line that was taken over (see `done` above).
@@ -297,7 +287,7 @@ Item {
             count: 8
             radius: line.px * 1.15
             size: Math.max(6, Math.round(line.px * 0.22))
-            colors: [mt.accentMint, "#FFFFFF", mt.accentCyan]
+            colors: [Theme.accentMint, "#FFFFFF", Theme.accentCyan]
         }
 
         // ===== a voice that sings along =====
@@ -323,8 +313,8 @@ Item {
                     text: bgWord.modelData.s
                     pixelSize: line.bgPx
                     withFill: true
-                    litColor: mt.accentMint
-                    sung: line.lineOnly ? line.bgWholeLit : (line.bgSp[bgWord.index] ? LM.sung(line.bgSp[bgWord.index], line.t) : 0)
+                    litColor: Theme.accentMint
+                    sung: line.bgSp[bgWord.index] ? LM.sung(line.bgSp[bgWord.index], line.t) : 0
                 }
             }
         }
@@ -356,9 +346,9 @@ Item {
                         anchors.centerIn: parent
                         size: bead.width
                         lit: line.isCur && line.t >= line.lineStart + (bead.index + 1) * bead.room / 4.2
-                        litColor: mt.accentMint
+                        litColor: Theme.accentMint
                         offColor: "#FFFFFF"
-                        lineColor: mt.colBorder
+                        lineColor: Theme.colBorder
                     }
                 }
             }

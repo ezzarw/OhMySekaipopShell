@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
 
@@ -11,13 +10,10 @@ import qs.modules.common.widgets
 Item {
     id: root
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
-
     property string text: ""
-    property color tabColor: mt.chipFill
-    property color inkColor: mt.chipInk
-    property color gemColor: mt.dark ? mt.accentMint : mt.colBorder
+    property color tabColor: Theme.chipFill
+    property color inkColor: Theme.chipInk
+    property color gemColor: Theme.dark ? Theme.accentMint : Theme.colBorder
 
     implicitWidth: Math.ceil(label.implicitWidth + 40 + tab.lean)
     implicitHeight: 24
@@ -28,7 +24,7 @@ Item {
         skew: 0.22
         radius: 8
         color: root.tabColor
-        borderColor: mt.line
+        borderColor: Theme.line
         borderWidth: 2
     }
 
@@ -47,10 +43,10 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         text: root.text.toUpperCase()
         color: root.inkColor
-        font.family: mt.fontFamily
+        font.family: Theme.fontFamily
         font.pixelSize: 10
         font.weight: Font.ExtraBold
-        font.styleName: mt.fontStyleBold
+        font.styleName: Theme.fontStyleBold
         font.letterSpacing: 1.2
     }
 }

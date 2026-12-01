@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
@@ -19,9 +18,6 @@ import qs.modules.common.widgets
 // at all.
 Item {
     id: root
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
 
     property string name: ""
     property url source
@@ -83,7 +79,7 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: 7
-            color: mt.surface
+            color: Theme.surface
             antialiasing: true
         }
 
@@ -108,9 +104,9 @@ Item {
             width: Math.max(12, root.iconSize * 0.36)
             height: width
             radius: width / 2
-            color: mt.surface
+            color: Theme.surface
             border.width: 1.5
-            border.color: mt.line
+            border.color: Theme.line
             antialiasing: true
 
             MaterialIcon {
@@ -118,7 +114,7 @@ Item {
                 name: "play_arrow"
                 size: parent.width * 0.74
                 fill: 1
-                color: mt.ink
+                color: Theme.ink
             }
         }
 
@@ -128,7 +124,7 @@ Item {
             radius: 7
             color: "transparent"
             border.width: 2
-            border.color: mt.line
+            border.color: Theme.line
             antialiasing: true
         }
     }

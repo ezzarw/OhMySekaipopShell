@@ -38,7 +38,7 @@ It was Illogical Impulse's, so it talked to a shell that is not running:
 | `hyprland/general.lua` | Hyprland options and animations (gaps/border/colours are the shell's to change) |
 | `hyprland/rules.lua` | window rules, plus one layer rule: no compositor animation on `^sekaipop-` |
 | `hyprland/keybinds.lua` | see below |
-| `hypridle.conf` | lock via the shell; the times come from `~/.config/sekaipop/idle.conf`, which Settings > General > Idle & sleep writes (lock 5 min, screen off 10, sleep 15 out of the box; docs/IDLE.md) |
+| `hypridle.conf` | unchanged behaviour: lock via the shell, screen off 10 min, sleep 15 min |
 
 Keybinds (II muscle memory kept where the shell has the feature): Super tap Apps, SUPER+A Apps,
 SUPER+N Quick Panel, SUPER+Tab Overview, SUPER+I Settings, SUPER+/ Cheatsheet, SUPER+K keyboard,
@@ -48,7 +48,7 @@ CTRL+SUPER+SHIFT+T theme picker, CTRL+SUPER+R restart shell, SUPER+L lock,
 SUPER+SHIFT+S / X / A / R region snip / OCR / Lens / record, volume and brightness keys through
 the shell's OSD (wpctl / brightnessctl if the shell is down). Window and workspace binds are II's.
 
-The keybinds panel (Settings > Hyprland > Keybinds) changes SekaiPop's binds from the shell: it unbinds the old keys and binds the
+Settings > Keys changes SekaiPop's binds from the shell: it unbinds the old keys and binds the
 new ones in `sekaipop_overrides.lua` (between `sekaipop:keys:begin` and `end`), applied by a
 reload. It recognises a bind by its description, so the "Group: sentence" form below matters for
 your own shell binds too. On `hyprland.conf` instead of this Lua config, it needs
@@ -57,7 +57,7 @@ your own shell binds too. On `hyprland.conf` instead of this Lua config, it need
 Cheatsheet groups: Hyprland's Lua config reports every bind as `__lua`, so the shell's cheatsheet
 (SUPER+/) groups binds by their description, written `Group: sentence` (Shell, Utilities, Windows,
 Workspaces, Session, Screen, Media, Apps). `Group (more): sentence` keeps a bind out of the short list
-(alternate keys, extras); the cheatsheet's "+N more" chip shows them. Use the same form for your own
+(alternate keys, test keys); the cheatsheet's "+N more" chip shows them. Use the same form for your own
 binds in `custom/keybinds.lua`.
 
 ## Behaviour changes to know about
@@ -69,11 +69,6 @@ binds in `custom/keybinds.lua`.
 - Removed (nothing in sekaipop uses them): fuzzel / wlogout / hyprshot / geoclue / ollama scripts,
   hyprlock.conf and its colours (the shell has its own lockscreen), `*.new` leftovers, the empty
   `workspaces.conf`, the hyprlang `monitors.conf`, II's `colors.lua`, `shellOverrides`, `custom/scripts`.
-- The bare Super tap that opens Apps is a release bind (`release = true`), and so is a tap the
-  keybinds panel moves to another modifier (`bindrd` in hyprland.conf). Hyprland drops a release
-  bind when another bind ran while the key was held, which is what keeps SUPER + N from also opening
-  Apps. Since Hyprland 0.57 a plain `global` bind sends its release whatever happened in between, so
-  a tap bound without the flag opens Apps after every Super combination (issue #99).
 - Not bound (no matching IPC): II's sidebar / OSK-overlay / bar toggle / media-controls / panel-family
   / session menu, fullscreen recording, AI summary. Commented examples for the other IPC targets
   are at the end of `keybinds.lua`.

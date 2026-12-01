@@ -1,5 +1,6 @@
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 import qs.services
@@ -16,9 +17,6 @@ import qs.modules.sekai.mediaControls
 // + tray data and turns its signals into actions.
 PanelWindow {
     id: win
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(screen)
 
     // One entry of shell.qml's bar model: { screen, position }. The edge is
     // part of the entry on purpose — this window is built for one edge and
@@ -65,7 +63,7 @@ PanelWindow {
     readonly property real thickness: BarPositionService.thicknessFor(win.barPosition)
     // (The Capsule style is a slimmer bar: it reserves Theme.capStrip, or Theme.capStripV on
     // a standing bar, whatever the edge's usual thickness is.)
-    readonly property real stripSize: Math.round((win.barStyle === 3 ? (win.vertical ? mt.capStripV : mt.capStrip)
+    readonly property real stripSize: Math.round((win.barStyle === 3 ? (win.vertical ? Theme.capStripV : Theme.capStrip)
     : win.thickness) * win.uiScale)
 
     // ===== Edit Desktop =====
@@ -124,11 +122,10 @@ PanelWindow {
     : win.stripSize) : 0
     // Auto would reserve the whole window: spell out the strip.
     exclusionMode: ExclusionMode.Normal
-    // The equalizer card and plugin popups have text fields. A popup only gets the
-    // keyboard through its parent layer surface, which by default takes none: ask
-    // for it while one of those cards is open (and only then).
-    WlrLayershell.keyboardFocus: (win.eqPopupOpen || win.pluginPopup !== "")
-        ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    // The equalizer card has text fields (preset name, Last.fm key). A popup only
+    // gets the keyboard through its parent layer surface, which by default takes
+    // none: ask for it while the card is open (and only then).
+    WlrLayershell.keyboardFocus: win.eqPopupOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     // Transparent style: the pills sit straight on the wallpaper, so the space
     // under (or beside) them should be small. Two things are taken off what the
     // bar reserves:
@@ -148,9 +145,7 @@ PanelWindow {
     : (win.barStyle === 3
     ? Math.min(Math.max(0, HyprlandSettings.num("general.gaps_out")), Math.round(win.stripSize * 0.6))
     : 0)
-    // An auto-hiding bar reserves nothing: the windows use the whole screen and the bar
-    // slides in over them.
-    exclusiveZone: win.autoHide ? 0 : win.stripSize - win.transparentTrim
+    exclusiveZone: win.stripSize - win.transparentTrim
     color: "transparent"
 
     // Game Mode (GameModeService.qml): the bar is a fixed strip of date / clock /
@@ -178,68 +173,15 @@ PanelWindow {
         && win.quickPanel !== null && win.quickPanel.hotEdge
         width: on ? Math.min(win.width, win.quickPanel.hotWidth) : 0
         height: on ? win.quickPanel.hotHeight : 0
-        x: (win.width - width) / 2
+        x: win.width - width
         y: win.height - height
     }
-    // Tucked away (auto-hide), only a thin line on the very edge takes input: the pointer
-    // touching it brings the bar out.
     Item {
         id: barMask
-        readonly property real across: win.tucked ? win.hotThick : win.stripSize
-        x: win.passive ? 0 : (win.barPosition === "right" ? win.width - across : 0)
-        y: win.passive ? 0 : (win.barPosition === "bottom" ? win.height - across : 0)
-        width: win.passive ? 1 : (win.vertical ? across : win.width)
-        height: win.passive ? 1 : (win.vertical ? win.height : across)
-    }
-
-    // ===== auto-hide (issue #61) =====
-    // Settings -> Bar -> Auto-hide ("bar.hideMode": off | auto). The bar slides off its
-    // edge and comes back while the pointer is on the edge or on the bar, while one of its
-    // popups is open, in Edit Desktop, and for a moment on `ipc call bar peek`.
-    readonly property bool autoHide: SettingsService.get("bar.hideMode") === "auto"
-    property bool hoverWin: false
-    readonly property bool popupOpen: win.trayOpen || trayPopups.showing || win.batteryPopupOpen
-        || win.utilPopupOpen || win.resourcePopupOpen || win.calendarPopupOpen || win.weatherPopupOpen
-        || win.mediaPopupOpen || win.eqPopupOpen || win.discordPopupOpen || win.pluginPopup !== ""
-    readonly property bool revealed: !win.autoHide || win.editing || win.hoverWin || win.popupOpen
-        || hideGrace.running || peekHold.running
-    // How deep the line on the edge is, real pixels.
-    readonly property real hotThick: Math.max(2, Math.round(3 * win.uiScale))
-    // 0 = out, 1 = away; drawn as "whichever pushes it further" with a preset's slide.
-    property real hideSlide: win.revealed ? 0 : 1
-    Behavior on hideSlide {
-        enabled: win.animReady
-        NumberAnimation { duration: 220; easing.type: win.revealed ? Easing.OutCubic : Easing.InCubic }
-    }
-    readonly property bool tucked: win.autoHide && !win.revealed && win.hideSlide > 0.99
-    // A bar built hidden (a shell start, a new monitor) is simply away; the slide starts
-    // to animate once it is on screen.
-    property bool animReady: false
-    Timer {
-        interval: 600
-        running: win.visible && !win.animReady
-        onTriggered: win.animReady = true
-    }
-    // So moving the pointer off the bar toward a window doesn't flick it away at once.
-    Timer {
-        id: hideGrace
-        interval: 450
-    }
-    onHoverWinChanged: {
-        if (!win.hoverWin && win.autoHide)
-            hideGrace.restart()
-    }
-    onPopupOpenChanged: {
-        if (!win.popupOpen && win.autoHide)
-            hideGrace.restart()
-    }
-    Timer {
-        id: peekHold
-        interval: 2000
-    }
-    // Bring the bar out for a moment (`ipc call bar peek`); it hides again by itself.
-    function peek() {
-        peekHold.restart()
+        x: win.passive ? 0 : (win.barPosition === "right" ? win.width - win.stripSize : 0)
+        y: win.passive ? 0 : (win.barPosition === "bottom" ? win.height - win.stripSize : 0)
+        width: win.passive ? 1 : (win.vertical ? win.stripSize : win.width)
+        height: win.passive ? 1 : (win.vertical ? win.height : win.stripSize)
     }
 
     // Going into Game Mode puts every open popup away (nothing on the bar can
@@ -258,7 +200,6 @@ PanelWindow {
                 win.mediaPopupOpen = false
                 win.eqPopupOpen = false
                 win.discordPopupOpen = false
-                win.pluginPopup = ""
         }
     }
 
@@ -277,7 +218,6 @@ PanelWindow {
                 win.mediaPopupOpen = false
                 win.eqPopupOpen = false
                 win.discordPopupOpen = false
-                win.pluginPopup = ""
         }
     }
 
@@ -395,50 +335,6 @@ PanelWindow {
     property bool discordPopupOpen: false
     // The utility keys' flyout (UtilPopup.qml), for a short standing bar.
     property bool utilPopupOpen: false
-    // The plugin whose popup is open, as "plugin:<id>" ("" = none): one at a time, like the rest.
-    property string pluginPopup: ""
-
-    // The plugins' bar entries (docs/PLUGINS.md), for Status_Bar: each with its state.
-    readonly property var pluginEntries: PluginService.barPlugins
-        .map(f => ({ key: "plugin:" + f.plugin.id, st: PluginService.states[f.plugin.id] ?? null }))
-        .filter(e => e.st !== null)
-
-    // A plugin entry's left click: its popup, when it has one.
-    function togglePluginPopup(key) {
-        const e = win.pluginEntries.find(x => x.key === key)
-        if (!e || !e.st.plugin.files.popup)
-            return
-        const opening = win.pluginPopup !== key
-        eqPopupOpen = false
-        mediaPopupOpen = false
-        discordPopupOpen = false
-        batteryPopupOpen = false
-        utilPopupOpen = false
-        resourcePopupOpen = false
-        calendarPopupOpen = false
-        weatherPopupOpen = false
-        pluginPopup = opening ? key : ""
-    }
-
-    // `ipc call plugins popup <id>`: only the focused monitor's bar answers, and only when
-    // the entry is on it.
-    Connections {
-        target: PluginService
-        function onPopupWanted(key) {
-            const name = Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
-            if (win.screen === null || (name !== "" && win.screen.name !== name))
-                return
-            const it = statusBar.pluginToggle(key)
-            if (it && it.visible)
-                win.togglePluginPopup(key)
-        }
-    }
-
-    // A plugin that goes away (removed, or its entry switched off) takes its popup with it.
-    onPluginEntriesChanged: {
-        if (win.pluginPopup !== "" && !win.pluginEntries.some(e => e.key === win.pluginPopup))
-            win.pluginPopup = ""
-    }
 
     function toggleMediaPopup() {
         if (eqPopupOpen) {
@@ -452,7 +348,6 @@ PanelWindow {
         calendarPopupOpen = false
         weatherPopupOpen = false
         discordPopupOpen = false
-        pluginPopup = ""
         mediaPopupOpen = !mediaPopupOpen
     }
 
@@ -466,7 +361,6 @@ PanelWindow {
         weatherPopupOpen = false
         discordPopupOpen = false
         mediaPopupOpen = false
-        pluginPopup = ""
         eqPopupOpen = true
     }
 
@@ -500,7 +394,6 @@ PanelWindow {
         resourcePopupOpen = false
         calendarPopupOpen = false
         weatherPopupOpen = false
-        pluginPopup = ""
         discordPopupOpen = DiscordVoiceService.inVoice && !discordPopupOpen
     }
 
@@ -521,7 +414,6 @@ PanelWindow {
         calendarPopupOpen = false
         weatherPopupOpen = false
         utilPopupOpen = false
-        pluginPopup = ""
         batteryPopupOpen = !batteryPopupOpen
     }
     function toggleResourcePopup() {
@@ -532,7 +424,6 @@ PanelWindow {
         utilPopupOpen = false
         calendarPopupOpen = false
         weatherPopupOpen = false
-        pluginPopup = ""
         resourcePopupOpen = !resourcePopupOpen
     }
     function toggleCalendarPopup() {
@@ -543,7 +434,6 @@ PanelWindow {
         utilPopupOpen = false
         resourcePopupOpen = false
         weatherPopupOpen = false
-        pluginPopup = ""
         calendarPopupOpen = !calendarPopupOpen
     }
     function toggleWeatherPopup() {
@@ -554,7 +444,6 @@ PanelWindow {
         utilPopupOpen = false
         resourcePopupOpen = false
         calendarPopupOpen = false
-        pluginPopup = ""
         weatherPopupOpen = !weatherPopupOpen
     }
     // The tools key of a short standing bar (Status_Bar `utilFlyout`).
@@ -566,7 +455,6 @@ PanelWindow {
         resourcePopupOpen = false
         calendarPopupOpen = false
         weatherPopupOpen = false
-        pluginPopup = ""
         utilPopupOpen = !utilPopupOpen
     }
 
@@ -734,28 +622,6 @@ PanelWindow {
         }
     }
 
-    // The plugins' popups, one per plugin entry that has a Popup.qml (PluginPopup.qml builds
-    // the plugin's card the first time it opens).
-    Instantiator {
-        model: win.pluginEntries.filter(e => e.st.plugin.files.popup)
-
-        delegate: PluginPopup {
-            required property var modelData
-            key: modelData.key
-            st: modelData.st
-            // Starts closed and opens a beat later, like the built-in popups.
-            property bool ready: false
-            Component.onCompleted: Qt.callLater(() => ready = true)
-            open: win.pluginPopup === modelData.key && ready && !!anchorItem && anchorItem.visible
-            parentWindow: win
-            anchorItem: statusBar.pluginItems[modelData.key] ?? null
-            onCloseRequested: {
-                if (win.pluginPopup === modelData.key)
-                    win.pluginPopup = ""
-            }
-        }
-    }
-
     // The weather card under the weather pill.
     LazyLoader {
         id: weatherPopupLazy
@@ -801,6 +667,79 @@ PanelWindow {
             memUsedLabel: resourceSource.memUsedLabel
             memTotalLabel: resourceSource.memTotalLabel
         }
+    }
+
+    // Keyboard layout: this bar's own small slice of Hyprland state,
+    // same reasoning as activeWorkspace/focusedWindow below — it's
+    // Hyprland-native, so it lives here rather than in its own
+    // *Source.qml. Only shown when there's more than one layout
+    // configured (see KeyboardLayoutIndicator.qml).
+    property string xkbLayoutName: ""
+    property int xkbLayoutCount: 0
+    readonly property string xkbLayoutCode: xkbLayoutCount > 1 && xkbLayoutName !== ""
+    ? xkbLayoutName.slice(0, 2).toUpperCase() : ""
+
+    Process {
+        id: xkbFetch
+        running: true
+        command: ["hyprctl", "-j", "devices"]
+        stdout: StdioCollector {
+            id: xkbCollector
+            onStreamFinished: {
+                try {
+                    const parsed = JSON.parse(xkbCollector.text)
+                    const kb = (parsed.keyboards || []).find(k => k.main === true) || (parsed.keyboards || [])[0]
+                    if (kb) {
+                        win.xkbLayoutName = kb.active_keymap || ""
+                        win.xkbLayoutCount = (kb.layout || "").split(",").filter(s => s.length > 0).length
+                    }
+                } catch (e) {
+                    console.warn("Bar.qml: couldn't parse `hyprctl -j devices` for keyboard layout")
+                }
+            }
+        }
+    }
+
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            // Hyprland sends "activelayout" as "<device>,<layout name>"
+            if (event.name === "activelayout" && win.xkbLayoutCount > 1)
+                win.xkbLayoutName = event.data.substring(event.data.indexOf(",") + 1)
+                // A reload can add or drop layouts (kb_layout = "us,ru"), so ask again.
+                else if (event.name === "configreloaded") {
+                    xkbFetch.running = false
+                    xkbFetch.running = true
+                }
+        }
+    }
+
+    // The Hyprland page's keyboard card changes kb_layout live: read the list again
+    // a moment after, once Hyprland has rebuilt the keymaps.
+    Connections {
+        target: HyprlandSettings
+        function onApplied(path) {
+            if (path.indexOf("input.kb_") === 0)
+                xkbRefetch.restart()
+        }
+    }
+
+    Timer {
+        id: xkbRefetch
+        interval: 400
+        onTriggered: {
+            xkbFetch.running = false
+            xkbFetch.running = true
+        }
+    }
+
+    // `hyprctl switchxkblayout` is its own hyprctl command, not a dispatcher, so
+    // it is the same on a Lua-mode and a hyprlang config (the old
+    // hl.dsp.switchxkblayout(...) guess was never confirmed to exist). "all"
+    // moves every keyboard together, so the code on the bar is always the one
+    // you are typing with.
+    function cycleKeyboardLayout() {
+        Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"])
     }
 
     // This monitor's own workspace, falling back to the focused one
@@ -899,7 +838,7 @@ PanelWindow {
     // (Held on a plain Item so the Behavior has an Item to animate on.)
     Item {
         id: geometry
-        property real sideInset: (win.barStyle === 0 || win.barStyle === 3) ? mt.barFloatInset : 0
+        property real sideInset: (win.barStyle === 0 || win.barStyle === 3) ? Theme.barFloatInset : 0
         Behavior on sideInset {
             NumberAnimation { duration: 180; easing.type: Easing.OutQuad }
         }
@@ -977,20 +916,20 @@ PanelWindow {
                 // The bar hugs the screen edge it's on (1px off it, except
                 // Straight which is flush), and runs along the edge inset by
                 // sideInset (only Float has an inset).
-                readonly property real edgeGap: win.barStyle === 1 ? 0 : (win.barStyle === 3 ? mt.capEdgeGap : 1)
+                readonly property real edgeGap: win.barStyle === 1 ? 0 : (win.barStyle === 3 ? Theme.capEdgeGap : 1)
                 // How far it is pushed off its edge while a preset swaps it
                 // (geometry.slide, 0..1): its own thickness, the gap and room
                 // for the shadow.
                 readonly property real slideDist: (win.vertical ? width : height) + edgeGap + 20
-                readonly property real slideBy: Math.max(geometry.slide, win.hideSlide) * statusBar.slideDist
+                readonly property real slideBy: geometry.slide * statusBar.slideDist
                 x: win.vertical
                 ? (win.barPosition === "right" ? parent.width - width - edgeGap + slideBy : edgeGap - slideBy)
                 : geometry.sideInset
                 y: win.vertical
                 ? geometry.sideInset
                 : (win.barPosition === "bottom" ? parent.height - height - edgeGap + slideBy : edgeGap - slideBy)
-                width: win.vertical ? (win.barStyle === 3 ? mt.capVBarFace : mt.barVBody) : parent.width - 2 * geometry.sideInset
-                height: win.vertical ? parent.height - 2 * geometry.sideInset : (win.barStyle === 3 ? mt.capBarHeight : 61)
+                width: win.vertical ? (win.barStyle === 3 ? Theme.capVBarFace : Theme.barVBody) : parent.width - 2 * geometry.sideInset
+                height: win.vertical ? parent.height - 2 * geometry.sideInset : (win.barStyle === 3 ? Theme.capBarHeight : 61)
                 barStyle: win.barStyle
 
                 activeWorkspace: win.activeWorkspace
@@ -1031,9 +970,6 @@ PanelWindow {
                 weatherTemperature: weatherSource.temperatureText !== "" ? weatherSource.temperatureText : "--"
                 weatherIconName: weatherSource.iconName
                 onWeatherClicked: win.toggleWeatherPopup()
-                pluginEntries: win.pluginEntries
-                pluginPopupOpen: win.pluginPopup
-                onPluginClicked: key => win.togglePluginPopup(key)
 
                 batteryAvailable: batterySource.available
                 batteryPercentage: batterySource.percentage
@@ -1057,26 +993,23 @@ PanelWindow {
                 statusDetail: StatusIconsService.detail
                 onStatusClicked: win.quickPanel.toggleOn(win.screen)
 
-                keyboardLayoutCode: KeyboardLayoutService.code
-                onKeyboardLayoutClicked: KeyboardLayoutService.cycle()
+                keyboardLayoutCode: win.xkbLayoutCode
+                onKeyboardLayoutClicked: win.cycleKeyboardLayout()
 
                 notificationCount: win.quickPanel.notificationSource.count
                 notificationsMuted: !win.quickPanel.source.notificationsOn
 
-                // Who has the microphone, what is playing, or the screen (PrivacyService).
+                // Who has the microphone / the screen (PrivacyService).
                 privacyMic: PrivacyService.micLive
-                privacyAudio: PrivacyService.audioLive
                 privacyScreen: PrivacyService.screenLive
                 // The hover tag: one line per thing in use.
                 privacyDetail: {
                     const lines = []
                     if (PrivacyService.screenLive)
                         lines.push("Screen shared with: " + PrivacyService.screenApps.join(", "))
-                    if (PrivacyService.micLive)
-                        lines.push("Microphone in use by: " + PrivacyService.micApps.join(", "))
-                    if (PrivacyService.audioLive)
-                        lines.push("Desktop audio recorded by: " + PrivacyService.audioApps.join(", "))
-                    return lines.join("\n")
+                        if (PrivacyService.micLive)
+                            lines.push("Microphone in use by: " + PrivacyService.micApps.join(", "))
+                            return lines.join("\n")
                 }
 
                 // The Discord voice call you are in (DiscordVoiceService).
@@ -1159,16 +1092,6 @@ PanelWindow {
                     : "workspace " + workspace)
                 }
             }
-        }
-    }
-
-    // Sees the pointer on the bar and on the line at the edge, for auto-hide (only the
-    // masked parts get pointer events). Last, so it is on top: a mouse area above it
-    // could take the pointer away. A HoverHandler is passive, so clicks still go through.
-    Item {
-        anchors.fill: parent
-        HoverHandler {
-            onHoveredChanged: win.hoverWin = hovered
         }
     }
 }

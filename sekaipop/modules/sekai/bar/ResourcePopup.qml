@@ -2,7 +2,6 @@ import QtQuick
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
-import "../../common/functions/LoadGlyphs.js" as LG
 
 // The card that drops down from ResourceIndicator.qml, redesigned to sit with
 // the other bar popups (Battery, Weather, Calendar): the shared SekaiPopup
@@ -50,24 +49,35 @@ SekaiPopup {
 
     readonly property var words: ["CHILL", "STEADY", "BUSY", "HEAVY", "MAXED"]
     // The calm tiers (0, 1) keep the accent gradient; the rest take a colour.
-    readonly property var tierFill: [mt.accentMint, mt.accentMint, "#FFE066", "#FF9ECB", "#e0575b"]
+    readonly property var tierFill: [Theme.accentMint, Theme.accentMint, "#FFE066", "#FF9ECB", "#e0575b"]
 
     readonly property int cpuTier: root.tierOf(root.cpuPercent)
     readonly property int memTier: root.tierOf(root.memPercent)
     readonly property bool cpuHot: root.cpuTier === 4
     readonly property bool memHot: root.memTier === 4
 
+    // The CPU glyph steps like the bar's (ResourceIndicator.cpuGlyphName).
+    readonly property string cpuGlyph: {
+        var p = root.cpuPercent
+        if (p < 15) return "clock_loader_10"
+        if (p < 30) return "clock_loader_20"
+        if (p < 50) return "clock_loader_40"
+        if (p < 70) return "clock_loader_60"
+        if (p < 85) return "clock_loader_80"
+        return "clock_loader_90"
+    }
+
     function plateTop(tier) {
-        return tier <= 1 ? mt.accentMint : Qt.lighter(root.tierFill[tier], 1.16)
+        return tier <= 1 ? Theme.accentMint : Qt.lighter(root.tierFill[tier], 1.16)
     }
 
     function plateBottom(tier) {
-        return tier <= 1 ? mt.accentCyan : root.tierFill[tier]
+        return tier <= 1 ? Theme.accentCyan : root.tierFill[tier]
     }
 
     // The ink on a plate: dark, except on the red MAXED plate.
     function plateInkFor(tier) {
-        return tier === 4 ? mt.textWhite : mt.colBorder
+        return tier === 4 ? Theme.textWhite : Theme.colBorder
     }
 
     // ===== the open choreography =====
@@ -117,7 +127,7 @@ SekaiPopup {
             LoadPlate {
                 width: root.halfW
                 label: "CPU"
-                glyph: LG.cpu()
+                glyph: root.cpuGlyph
                 pct: root.cpuPercent
                 colorTop: root.plateTop(root.cpuTier)
                 colorBottom: root.plateBottom(root.cpuTier)
@@ -127,7 +137,7 @@ SekaiPopup {
             LoadPlate {
                 width: root.halfW
                 label: "RAM"
-                glyph: LG.ram(root.memPercent)
+                glyph: "memory"
                 pct: root.memPercent
                 colorTop: root.plateTop(root.memTier)
                 colorBottom: root.plateBottom(root.memTier)
@@ -177,8 +187,8 @@ SekaiPopup {
                     cornerRadius: 14
                     ringWidth: 4
                     fillGradient: Gradient {
-                        GradientStop { position: 0.0; color: mt.accentMint }
-                        GradientStop { position: 1.0; color: mt.accentCyan }
+                        GradientStop { position: 0.0; color: Theme.accentMint }
+                        GradientStop { position: 1.0; color: Theme.accentCyan }
                     }
 
                     Text {
@@ -186,11 +196,11 @@ SekaiPopup {
                         anchors.centerIn: parent
                         anchors.verticalCenterOffset: -2
                         text: root.memUsedLabel
-                        color: mt.colBorder
-                        font.family: mt.fontFamily
+                        color: Theme.colBorder
+                        font.family: Theme.fontFamily
                         font.pixelSize: 22
                         font.weight: Font.ExtraBold
-                        font.styleName: mt.fontStyleBold
+                        font.styleName: Theme.fontStyleBold
                     }
                 }
 
@@ -198,11 +208,11 @@ SekaiPopup {
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.verticalCenterOffset: -2
                     text: "of"
-                    color: mt.inkSub
-                    font.family: mt.fontFamily
+                    color: Theme.inkSub
+                    font.family: Theme.fontFamily
                     font.pixelSize: 14
                     font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
+                    font.styleName: Theme.fontStyleBold
                 }
 
                 Pill {
@@ -211,18 +221,18 @@ SekaiPopup {
                     shadowDy: 4
                     cornerRadius: 14
                     ringWidth: 4
-                    fillColor: mt.chipFill
+                    fillColor: Theme.chipFill
 
                     Text {
                         id: totalText
                         anchors.centerIn: parent
                         anchors.verticalCenterOffset: -2
                         text: root.memTotalLabel
-                        color: mt.chipInk
-                        font.family: mt.fontFamily
+                        color: Theme.chipInk
+                        font.family: Theme.fontFamily
                         font.pixelSize: 22
                         font.weight: Font.ExtraBold
-                        font.styleName: mt.fontStyleBold
+                        font.styleName: Theme.fontStyleBold
                     }
                 }
 
@@ -234,16 +244,16 @@ SekaiPopup {
 
                     Text {
                         text: "GB in use"
-                        color: mt.ink
-                        font.family: mt.fontFamily
+                        color: Theme.ink
+                        font.family: Theme.fontFamily
                         font.pixelSize: 13
                         font.weight: Font.ExtraBold
-                        font.styleName: mt.fontStyleBold
+                        font.styleName: Theme.fontStyleBold
                     }
                     Text {
                         text: "right now"
-                        color: mt.inkSub
-                        font.family: mt.fontFamily
+                        color: Theme.inkSub
+                        font.family: Theme.fontFamily
                         font.pixelSize: 10
                     }
                 }

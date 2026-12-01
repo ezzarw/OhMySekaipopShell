@@ -1,9 +1,7 @@
 import QtQuick
-import Quickshell
 import QtQuick.Layouts
 import qs.modules.common
 import qs.modules.common.widgets
-import "../../common/functions/LoadGlyphs.js" as LG
 
 // Pure UI (no Quickshell imports): Status_Bar.qml feeds this the two
 // numbers from ResourceSource.qml. Two small badges — CPU and RAM,
@@ -12,9 +10,6 @@ import "../../common/functions/LoadGlyphs.js" as LG
 // Click opens ResourcePopup.qml with the fuller breakdown.
 Item {
     id: root
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
 
     property real cpuPercent: 0
     property real memPercent: 0
@@ -25,12 +20,6 @@ Item {
     // each one an icon over its number.
     property bool vertical: false
 
-    // Which edge the bar is on, so the hover tag opens towards the screen.
-    property string barPosition: "top"
-
-    // What the hover tag says.
-    readonly property string tipText: "CPU " + Math.round(root.cpuPercent) + "% · RAM " + Math.round(root.memPercent) + "%"
-
     signal clicked()
 
     // True once either figure is running hot enough to flag — used to
@@ -38,9 +27,23 @@ Item {
     readonly property bool cpuHot: cpuPercent >= 90
     readonly property bool memHot: memPercent >= 90
 
-    // CPU is the chip, RAM the pie that fills with it (LoadGlyphs.js, issue #168).
-    readonly property string cpuGlyphName: LG.cpu()
-    readonly property string memGlyphName: LG.ram(root.memPercent)
+    // CPU glyph: Material Symbols Rounded only ships the "clock_loader"
+    // pie-timer glyph in these six steps, so cpuPercent snaps to
+    // whichever is closest (midpoints at 15/30/50/70/85) rather than
+    // an even split like Battery's frame_1..frame_6.
+    readonly property string cpuGlyphName: {
+        var p = root.cpuPercent
+        if (p < 15) return "clock_loader_10"
+        if (p < 30) return "clock_loader_20"
+        if (p < 50) return "clock_loader_40"
+        if (p < 70) return "clock_loader_60"
+        if (p < 85) return "clock_loader_80"
+        return "clock_loader_90"
+    }
+
+    // RAM has no percent-stepped glyph in the set, so it's the one
+    // fixed "memory" icon regardless of memPercent.
+    readonly property string memGlyphName: "memory"
 
     implicitWidth: pill.implicitWidth
     implicitHeight: pill.implicitHeight
@@ -48,14 +51,14 @@ Item {
     Pill {
         id: pill
         anchors.fill: parent
-        cornerRadius: mt.radiusBadge
-        fillColor: mt.chipFill
+        cornerRadius: Theme.radiusBadge
+        fillColor: Theme.chipFill
         pressed: area.pressed
         ringWidth: 6   // the bar's pills all share the Utility pill's ring (it was 8 when lying flat)
         implicitWidth: root.vertical ? pill.barVWidth : row.implicitWidth + (pill.capsule ? 20 : 24)
         implicitHeight: root.vertical
-            ? vcol.implicitHeight + (pill.capsule ? 4 : 2 * ringWidth) + 12 + mt.shadowOffset
-            : mt.pillHeight + mt.shadowOffset
+            ? vcol.implicitHeight + (pill.capsule ? 4 : 2 * ringWidth) + 12 + Theme.shadowOffset
+            : Theme.pillHeight + Theme.shadowOffset
 
         // Standing bar version: CPU, then RAM, each an icon over its number.
         Column {
@@ -71,16 +74,16 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     name: root.cpuGlyphName
                     size: 18
-                    color: root.cpuHot ? "#e0575b" : mt.chipInk
+                    color: root.cpuHot ? "#e0575b" : Theme.chipInk
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: root.cpuPercent + "%"
-                    color: mt.chipInk
-                    font.family: mt.fontFamily
-                    font.pixelSize: mt.fontSizeInfo
+                    color: Theme.chipInk
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeInfo
                     font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
+                    font.styleName: Theme.fontStyleBold
                 }
             }
 
@@ -91,16 +94,16 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     name: root.memGlyphName
                     size: 18
-                    color: root.memHot ? "#e0575b" : mt.chipInk
+                    color: root.memHot ? "#e0575b" : Theme.chipInk
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: root.memPercent + "%"
-                    color: mt.chipInk
-                    font.family: mt.fontFamily
-                    font.pixelSize: mt.fontSizeInfo
+                    color: Theme.chipInk
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeInfo
                     font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
+                    font.styleName: Theme.fontStyleBold
                 }
             }
         }
@@ -117,15 +120,15 @@ Item {
                     Layout.alignment: Qt.AlignVCenter
                     name: root.cpuGlyphName
                     size: 18
-                    color: root.cpuHot ? "#e0575b" : mt.chipInk
+                    color: root.cpuHot ? "#e0575b" : Theme.chipInk
                 }
                 Text {
                     text: root.cpuPercent + "%"
-                    color: mt.chipInk
-                    font.family: mt.fontFamily
-                    font.pixelSize: mt.fontSizeInfo
+                    color: Theme.chipInk
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeInfo
                     font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
+                    font.styleName: Theme.fontStyleBold
                 }
             }
 
@@ -135,15 +138,15 @@ Item {
                     Layout.alignment: Qt.AlignVCenter
                     name: root.memGlyphName
                     size: 18
-                    color: root.memHot ? "#e0575b" : mt.chipInk
+                    color: root.memHot ? "#e0575b" : Theme.chipInk
                 }
                 Text {
                     text: root.memPercent + "%"
-                    color: mt.chipInk
-                    font.family: mt.fontFamily
-                    font.pixelSize: mt.fontSizeInfo
+                    color: Theme.chipInk
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeInfo
                     font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
+                    font.styleName: Theme.fontStyleBold
                 }
             }
         }
@@ -152,16 +155,7 @@ Item {
     MouseArea {
         id: area
         anchors.fill: parent
-        hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: root.clicked()
-    }
-
-    // The hover tag (BarTip.qml): what the popup behind the click would tell you, at a glance.
-    BarTip {
-        shown: area.containsMouse
-        pressed: area.pressed
-        text: root.tipText
-        barPosition: root.barPosition
     }
 }

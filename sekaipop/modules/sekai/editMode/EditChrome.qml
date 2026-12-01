@@ -1,9 +1,7 @@
 import QtQuick
-import Quickshell
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
-import "../../common/functions/PluginForm.js" as PF
 
 // What a desktop widget wears while Edit Desktop is on. Drop one inside the
 // widget's card (the Item that is dragged around) and fill in the properties;
@@ -38,8 +36,7 @@ import "../../common/functions/PluginForm.js" as PF
 //   edited), with a mint diamond on every corner (the notes of the Sekai
 //   rhythm lanes) that perk up under the pointer
 // - a small tag on the top edge: "CLICK TO EDIT" under the pointer, "EDITING"
-//   while it is selected; a selected plugin with settings or secrets gets a
-//   Settings key beside it, which opens Settings > Desktop > Plugins on it
+//   while it is selected
 // - a flash of the outline when the shelf points at it (EditMode.ping)
 //
 // z: 15 on purpose: above a card's content and its own drag area, but under
@@ -59,9 +56,6 @@ import "../../common/functions/PluginForm.js" as PF
 //   outline flares
 Item {
     id: root
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
 
     property string widgetId: ""
     property Item target: null
@@ -128,17 +122,10 @@ Item {
     }
 
     // ===== the alignment grid =====
-    // Widget + monitor: the same widget can be on several monitors (see EditGrid.qml).
-    readonly property string gridId: root.widgetId === "" ? "" : root.widgetId + "@" + root.screenName
-
     function report() {
         const t = root.target
-        if (!t)
-            return
-        // (a monitor that is not being edited reports nothing)
-        if (EditMode.active && !root.editing)
-            return
-        EditGrid.report(root.gridId, t.x, t.y, t.width, t.height, root.present)
+        if (t)
+            EditGrid.report(root.widgetId, t.x, t.y, t.width, t.height, root.present)
     }
 
     // Pulls the card to where EditGrid says it should go. Runs on every change
@@ -152,7 +139,7 @@ Item {
             return
         if (root.gripped) {
             root.snapping = true
-            const s = EditGrid.snap(root.gridId, t.x, t.y, t.width, t.height, root.roomW, root.roomH)
+            const s = EditGrid.snap(root.widgetId, t.x, t.y, t.width, t.height, root.roomW, root.roomH)
             if (s.x !== t.x)
                 t.x = s.x
             if (s.y !== t.y)
@@ -170,10 +157,10 @@ Item {
             return
         if (root.gripped) {
             root.report()
-            EditGrid.begin(root.gridId)
+            EditGrid.begin(root.widgetId)
             root.snapCard()
         } else {
-            EditGrid.end(root.gridId, t.x, t.y, t.width, t.height, root.roomW, root.roomH)
+            EditGrid.end(root.widgetId, t.x, t.y, t.width, t.height, root.roomW, root.roomH)
             // It lined up with something: the dropped card flashes too.
             if (Object.keys(EditGrid.matchedIds).length > 0 && root.editing)
                 flareAnim.restart()
@@ -195,7 +182,7 @@ Item {
         target: EditGrid
 
         function onMatchSerialChanged() {
-            if (root.editing && root.gridId !== "" && EditGrid.matchedIds[root.gridId] === true)
+            if (root.editing && root.widgetId !== "" && EditGrid.matchedIds[root.widgetId] === true)
                 flareAnim.restart()
         }
     }
@@ -246,10 +233,10 @@ Item {
     Rectangle {
         anchors.fill: parent
         anchors.margins: -12 - root.flare * 8
-        radius: mt.radiusOuter + 12 + root.flare * 8
+        radius: Theme.radiusOuter + 12 + root.flare * 8
         color: "transparent"
         border.width: 6
-        border.color: mt.accentMint
+        border.color: Theme.accentMint
         opacity: root.gripped ? 0.34 : (root.selected ? 0.28 : root.flare * 0.6)
         antialiasing: true
 
@@ -261,10 +248,10 @@ Item {
     Rectangle {
         anchors.fill: parent
         anchors.margins: -6
-        radius: mt.radiusOuter + 6
+        radius: Theme.radiusOuter + 6
         color: "transparent"
         border.width: root.selected || root.gripped ? 4 : 3
-        border.color: root.selected || root.gripped || root.flare > 0.05 ? mt.accentMint : mt.accentCyan
+        border.color: root.selected || root.gripped || root.flare > 0.05 ? Theme.accentMint : Theme.accentCyan
         antialiasing: true
 
         Behavior on border.color {
@@ -286,9 +273,9 @@ Item {
             height: 13
             radius: 3
             rotation: 45
-            color: root.selected ? mt.accentCyan : mt.accentMint
+            color: root.selected ? Theme.accentCyan : Theme.accentMint
             border.width: 2
-            border.color: mt.colBorder
+            border.color: Theme.colBorder
             antialiasing: true
             x: (atRight ? root.width + 6 : -6) - width / 2
             y: (atBottom ? root.height + 6 : -6) - height / 2
@@ -307,8 +294,7 @@ Item {
 
         width: tagPill.width
         height: tagPill.height
-        // centred together with the Settings key, when there is one
-        x: (root.width - width - (settingsKey.want ? settingsKey.width + 6 : 0)) / 2
+        x: (root.width - width) / 2
         // Fully above the card's edge, so a snapshot of the card (the shelf's
         // picture, EditPreview.qml) never contains it.
         y: -height - 6
@@ -326,7 +312,7 @@ Item {
             height: 28
             cornerRadius: 10
             ringWidth: 3
-            fillColor: root.selected ? mt.accentMint : mt.chipFill
+            fillColor: root.selected ? Theme.accentMint : Theme.chipFill
 
             Row {
                 id: tagRow
@@ -338,81 +324,20 @@ Item {
                     name: root.selected ? "edit" : "touch_app"
                     size: 14
                     weight: 700
-                    color: root.selected ? mt.colBorder : mt.chipInk
+                    color: root.selected ? Theme.colBorder : Theme.chipInk
                 }
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.selected ? "EDITING" : "CLICK TO EDIT"
-                    color: root.selected ? mt.colBorder : mt.chipInk
-                    font.family: mt.fontFamily
+                    color: root.selected ? Theme.colBorder : Theme.chipInk
+                    font.family: Theme.fontFamily
                     font.pixelSize: 10
                     font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
+                    font.styleName: Theme.fontStyleBold
                     font.letterSpacing: 0.8
                 }
             }
-        }
-    }
-
-    // ===== a plugin's Settings key, beside the tag =====
-    // Only a plugin widget with something to set has one (PluginForm.hasForm).
-    Item {
-        id: settingsKey
-        readonly property var plugin: PluginService.isPluginId(root.widgetId) ? PluginService.pluginOf(root.widgetId) : null
-        readonly property bool want: root.selected && plugin !== null && PF.hasForm(plugin)
-
-        width: keyPill.width
-        height: keyPill.height
-        x: tag.x + tag.width + 6
-        y: tag.y + (tag.height - height) / 2
-        scale: want ? (keyArea.pressed ? 0.94 : 1) : 0
-        visible: scale > 0.01
-
-        Behavior on scale {
-            NumberAnimation { duration: 260; easing.type: Easing.OutBack; easing.overshoot: 2.6 }
-        }
-
-        Pill {
-            id: keyPill
-            width: keyRow.width + 26
-            height: 32 + mt.shadowOffset
-            cornerRadius: 11
-            ringWidth: 0
-            fillColor: keyArea.containsMouse ? mt.pSurfaceHover : mt.pSurface
-
-            Row {
-                id: keyRow
-                anchors.centerIn: parent
-                anchors.verticalCenterOffset: -mt.shadowOffset / 2
-                spacing: 7
-
-                MaterialIcon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    name: "tune"
-                    size: 16
-                    weight: 700
-                    color: mt.colBorder
-                }
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "Settings"
-                    color: mt.colBorder
-                    font.family: mt.fontFamily
-                    font.pixelSize: 13
-                    font.weight: Font.Black
-                    font.styleName: mt.fontStyleBold
-                }
-            }
-        }
-
-        MouseArea {
-            id: keyArea
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: PluginService.askSettings(root.widgetId, root.screenName)
         }
     }
 

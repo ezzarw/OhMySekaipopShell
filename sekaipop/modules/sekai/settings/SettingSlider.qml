@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.sekai.phone
@@ -14,9 +13,6 @@ import qs.modules.sekai.phone
 // has to catch up afterwards.
 Item {
     id: root
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
 
     property string label: ""
     property string icon: ""
@@ -61,8 +57,8 @@ Item {
             size: 22
             anchors.verticalCenter: parent.verticalCenter
             name: root.icon
-            weight: mt.settingsIconWeight
-            color: mt.pInk
+            weight: Theme.settingsIconWeight
+            color: Theme.pInk
         }
 
         Text {
@@ -73,11 +69,11 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             elide: Text.ElideRight
             text: root.label
-            color: mt.pInk
-            font.family: mt.fontFamily
+            color: Theme.pInk
+            font.family: Theme.fontFamily
             font.pixelSize: 18
             font.weight: Font.ExtraBold
-            font.styleName: mt.fontStyleBold
+            font.styleName: Theme.fontStyleBold
         }
 
         // the value, in a leaning badge
@@ -89,25 +85,25 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             capW: valueLabel.implicitWidth + 40
             capH: 28
-            skew: 0.3 * mt.settingsLean
+            skew: 0.3 * Theme.settingsLean
             radius: 10
             borderBase: 2.5
             borderLit: 2.5
             ringExtra: 0
             shadowBaseX: 2
             shadowBaseY: 2
-            flatShadow: mt.quickFlat
+            flatShadow: Theme.quickFlat
             lit: root.dragging
 
             Text {
                 id: valueLabel
                 anchors.centerIn: parent
                 text: root.valueText
-                color: root.dragging ? mt.colBorder : mt.pInk
-                font.family: mt.fontFamily
+                color: root.dragging ? Theme.colBorder : Theme.pInk
+                font.family: Theme.fontFamily
                 font.pixelSize: 16
                 font.weight: Font.ExtraBold
-                font.styleName: mt.fontStyleBold
+                font.styleName: Theme.fontStyleBold
             }
         }
     }
@@ -128,8 +124,8 @@ Item {
             height: 18
             skew: 0.55
             radius: 9
-            color: mt.pSurfaceDivider
-            borderColor: mt.pLine
+            color: Theme.pSurfaceDivider
+            borderColor: Theme.pLine
             borderWidth: 3
 
         }
@@ -144,8 +140,8 @@ Item {
             radius: 6
             gradient: Gradient {
                 orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: mt.accentMint }
-                GradientStop { position: 1.0; color: mt.accentCyan }
+                GradientStop { position: 0.0; color: Theme.accentMint }
+                GradientStop { position: 1.0; color: Theme.accentCyan }
             }
 
             Behavior on width {
@@ -168,7 +164,7 @@ Item {
                 width: index % 5 === 0 ? 3 : 2
                 height: index % 5 === 0 ? 7 : 4
                 radius: 1
-                color: at <= root.ratio + 0.001 ? mt.pInk : mt.pSurfaceDivider
+                color: at <= root.ratio + 0.001 ? Theme.pInk : Theme.pSurfaceDivider
                 antialiasing: true
             }
         }
@@ -194,14 +190,14 @@ Item {
             }
 
             Rectangle {
-                x: 6.5 + (mt.quickFlat ? 0 : 2)
+                x: 6.5 + (Theme.quickFlat ? 0 : 2)
                 y: 6.5 + 2
                 width: 15
                 height: 15
                 radius: 4
                 rotation: 45
                 scale: 1.35
-                color: mt.pLineShadow
+                color: Theme.pLineShadow
                 antialiasing: true
             }
 
@@ -213,9 +209,9 @@ Item {
                 radius: 4
                 rotation: 45
                 scale: 1.35
-                color: area.pressed ? mt.accentMint : mt.pSurface
+                color: area.pressed ? Theme.accentMint : Theme.pSurface
                 border.width: 2.5
-                border.color: mt.pLine
+                border.color: Theme.pLine
                 antialiasing: true
             }
         }

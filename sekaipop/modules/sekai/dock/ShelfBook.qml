@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
 
@@ -8,9 +7,6 @@ import qs.modules.common.widgets
 // file's icon and the name running up the spine. Drawn by DockShelfCard.qml, which sets the size.
 Item {
     id: root
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
 
     required property var item
     required property string icon
@@ -24,7 +20,7 @@ Item {
         width: parent.width
         height: parent.height
         radius: 6
-        color: mt.lineShadow
+        color: Theme.lineShadow
         antialiasing: true
     }
 
@@ -33,8 +29,8 @@ Item {
         anchors.fill: parent
         radius: 6
         color: root.tint
-        border.width: mt.borderWidth
-        border.color: mt.line
+        border.width: Theme.borderWidth
+        border.color: Theme.line
         antialiasing: true
 
         // two bands near the top and one near the foot, like a real spine
@@ -80,9 +76,9 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 radius: 7
-                color: mt.surface
+                color: Theme.surface
                 border.width: 2
-                border.color: mt.line
+                border.color: Theme.line
                 antialiasing: true
             }
 
@@ -118,8 +114,8 @@ Item {
                 elide: Text.ElideRight
                 maximumLineCount: 1
                 text: root.item.name
-                color: mt.line
-                font.family: mt.fontFamily
+                color: Theme.line
+                font.family: Theme.fontFamily
                 font.pixelSize: 11
                 font.weight: Font.ExtraBold
             }

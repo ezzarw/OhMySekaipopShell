@@ -1,11 +1,8 @@
 import QtQuick
-import Quickshell
 import QtQuick.Effects
 import "../../common/functions/QuickTiles.js" as QT
-import "../../common/functions/ImageMath.js" as IM
 import qs.modules.common
 import qs.modules.common.widgets
-import qs.modules.sekai.launcher
 import qs.modules.sekai.phone
 
 // The Quick Panel's screen: everything that sits inside the phone, drawn
@@ -43,9 +40,6 @@ import qs.modules.sekai.phone
 Item {
     id: face
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
-
     // Keeps the classic (white) look in the first dark mode; see Theme.classicFor.
     readonly property bool classicPanel: true
 
@@ -72,18 +66,6 @@ Item {
     property string hostName: "host"
     property url bannerSource: ""
     property url avatarSource: ""
-    // Which part of each picture shows (Framing.js; centred = how it always looked).
-    property var bannerFraming: null
-    property var avatarFraming: null
-
-    // The pointer is on the banner, or on one of the keys / the badge sitting on it (each has
-    // its own MouseArea, which takes the hover away from the picture's): one answer for the
-    // tint, the keys and the badge, so moving onto a key doesn't flicker them.
-    // Not while the phone is only up for a notification (QuickPanel's alertUp without open):
-    // it sits low with the banner in reach, and passing over it to get at the card or to
-    // leave the phone brought up the Change / Frame keys and the clear badge.
-    readonly property bool bannerHovered: !alertOnly && (bannerArea.containsMouse || bannerKeys.hovered || bannerRemoveArea.containsMouse)
-    readonly property bool avatarHovered: !alertOnly && (avatarArea.containsMouse || avatarFrameKey.hovered || avatarRemoveArea.containsMouse)
 
     // "wifi" or "ethernet" — what the first tile is showing
     property string networkKind: "wifi"
@@ -108,7 +90,6 @@ Item {
     // row with Brightness (GammaBrightnessSlider.qml).
     property real gamma: 100
     property bool keepAwakeOn: false
-    property string keepAwakeMode: "off"
     property bool notificationsOn: true
     property bool editing: false
     // Night Light / Game Mode, read back from Hyprland by QuickSource.qml.
@@ -145,7 +126,6 @@ Item {
     // ===== Wi-Fi / Bluetooth device lists =====
     property bool networkDialogOpen: false
     property bool bluetoothDialogOpen: false
-    property bool keepAwakeDialogOpen: false
     property var wifiNetworks: []          // [{ssid, signal, secured, connected}]
     property bool wifiScanning: false
     property bool wifiManualScanning: false
@@ -237,8 +217,6 @@ Item {
     // keeps its text while it slides away.
     property var alertEntry: null
     property bool alertShown: false
-    // The phone came up only to show that card and hasn't been touched yet.
-    property bool alertOnly: false
 
     // The y (in this file's 654x1214 coordinates) where the bottom of the
     // monitor cuts the phone off — only part of it shows (QuickPanel's
@@ -258,7 +236,7 @@ Item {
     property real visibleExtra: 0
 
     // Extra scroll room (design units) under the last notification.
-    property real listBottomPad: mt.quickFlat ? 46 : 40
+    property real listBottomPad: Theme.quickFlat ? 46 : 40
 
         // "now" for the times on the cards; refreshed while the panel shows.
     property double nowMs: Date.now()
@@ -275,7 +253,6 @@ Item {
     signal brightnessMoved(real value)
     signal gammaMoved(real value)
     signal keepAwakeToggled()
-    signal keepAwakeModeRequested(string mode)
     signal notificationsToggled()
     signal editToggled()
     signal nightLightToggled()
@@ -329,125 +306,19 @@ Item {
     // QuickPanel.qml opens the file chooser.
     signal bannerPickRequested()
     signal avatarPickRequested()
-    // The Frame keys on the banner and avatar (hover): which part of the picture shows.
-    signal bannerFrameRequested()
-    signal avatarFrameRequested()
     signal bannerResetRequested()
     signal avatarResetRequested()
 
-    readonly property color placeholderGrey: mt.pSurfaceHover // #f2f2f2
-
-    // ===== the phone wallpaper (LauncherLcd.qml) =====
-    // Settings -> General -> Quick Panel -> Phone wallpaper: the same picture the Apps
-    // screen shows, as a file path (QuickPanel.qml asks PanelImages.phoneWallpaperFor);
-    // "" = none, the plain white screen. Under everything (z). With it there, the two
-    // cards let some of it through (`cardAlpha`) and the name under the avatar is white
-    // with a dark edge, like the Apps screen's app names. The clock, date and speed sit
-    // on the banner, so they keep its ink rule.
-    property string wallpaperPath: ""
-    // Its framing, for a picture of your own (null: the desktop's wallpaper, centred).
-    property var wallpaperFraming: null
-    readonly property bool wallOn: face.wallpaperPath !== ""
-    // How much of a card's own fill is kept over the wallpaper (1 = none of it shows).
-    property real cardAlpha: 0.78
-
-    LauncherLcd {
-        id: wallLayer
-
-        z: -10
-        x: mt.phoneScreenInset
-        y: mt.phoneScreenInset
-        width: face.width - 2 * mt.phoneScreenInset
-        height: face.height - 2 * mt.phoneScreenInset
-        path: face.wallpaperPath
-        framing: face.wallpaperFraming
-        renderScale: face.renderScale
-        // Only decoded while this screen is the one showing.
-        active: face.visible
-    }
-
-
-    // ===== the keys a picture shows on hover: Change, Frame =====
-    component FaceKey: Item {
-        id: fk
-        property string icon: ""
-        property string text: ""
-        property real size: 50
-        readonly property bool hovered: fkArea.containsMouse
-        signal clicked()
-        implicitWidth: (fk.text === "" ? fk.size : fkRow.implicitWidth + 34) + 4
-        implicitHeight: fk.size + 4
-        // A little see-through at rest, like the remove badge; solid under the pointer.
-        opacity: fk.hovered ? 1 : 0.8
-        Behavior on opacity {
-            NumberAnimation {
-                duration: 120
-            }
-        }
-        Rectangle {
-            x: 4
-            y: 4
-            width: fk.width - 4
-            height: fk.height - 4
-            radius: height / 2
-            color: mt.pLineShadow
-        }
-        Rectangle {
-            width: fk.width - 4
-            height: fk.height - 4
-            x: fkArea.pressed ? 4 : 0
-            y: fkArea.pressed ? 4 : 0
-            radius: height / 2
-            color: fkArea.containsMouse ? mt.pSurfaceHover : mt.pSurface
-            border.width: 3
-            border.color: fkArea.containsMouse ? mt.colBorder : mt.pLine
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: 3
-                radius: height / 2
-                color: "transparent"
-                border.width: 3
-                border.color: mt.pRingWhite
-            }
-            Row {
-                id: fkRow
-                anchors.centerIn: parent
-                spacing: 8
-                MaterialIcon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    name: fk.icon
-                    size: fk.text === "" ? 20 : 22
-                    color: mt.pInk
-                }
-                Text {
-                    visible: fk.text !== ""
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: fk.text
-                    color: mt.pInk
-                    font.family: mt.fontFamily
-                    font.pixelSize: 19
-                    font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
-                }
-            }
-        }
-        MouseArea {
-            id: fkArea
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: fk.clicked()
-        }
-    }
+    readonly property color placeholderGrey: Theme.pSurfaceHover // #f2f2f2
 
     // ===== text colour over the banner =====
     property bool bannerDarkLeft: false
     property bool bannerDarkRight: false
     readonly property bool bannerHasImage: bannerImage.status === Image.Ready
     readonly property color bannerInkLeft: bannerHasImage
-        ? (bannerDarkLeft ? "#ffffff" : mt.colBorder) : mt.pInk
+        ? (bannerDarkLeft ? "#ffffff" : Theme.colBorder) : Theme.pInk
     readonly property color bannerInkRight: bannerHasImage
-        ? (bannerDarkRight ? "#ffffff" : mt.colBorder) : mt.pInk
+        ? (bannerDarkRight ? "#ffffff" : Theme.colBorder) : Theme.pInk
 
     // ===== banner =====
     Item {
@@ -468,21 +339,20 @@ Item {
             visible: bannerImage.status !== Image.Ready
         }
 
-        // The picture, framed (PanelImages.framingFor: which part shows) and cropped
-        // into the same shape. Decoded at 2x the size it is drawn: this lives for the
-        // whole session (QuickPanel is made once in shell.qml), so it never holds the
-        // photo at its own size.
-        FramedImage {
+        // The picture, cropped into the same shape
+        Image {
             id: bannerImage
             anchors.fill: parent
             source: face.bannerSource
-            framing: face.bannerFraming
-            decodeScale: 2
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            // This Image lives for the whole session (QuickPanel is
+            // created once in shell.qml and never torn down), so an
+            // unbounded decode of whatever photo was picked stays
+            // resident the entire time. Cap it to the 602x240 banner
+            // slot at 2x for hidpi.
+            sourceSize: Qt.size(1204, 480)
             visible: false
-            layer.enabled: true
-            layer.smooth: true
-            layer.textureSize: Qt.size(Math.ceil(width * face.renderScale * 2),
-                                       Math.ceil(height * face.renderScale * 2))
         }
 
         // Measures the banner's brightness under the clock/date and under the
@@ -498,14 +368,11 @@ Item {
             renderStrategy: Canvas.Immediate
 
             readonly property url src: bannerImage.status === Image.Ready ? bannerImage.source : ""
-            // Measured again when the framing moves what is under the text.
-            readonly property var framing: face.bannerFraming
 
             onSrcChanged: {
                 if (src.toString() !== "")
                     loadImage(src)
             }
-            onFramingChanged: requestPaint()
             onImageLoaded: requestPaint()
 
             // Average brightness (0 black .. 1 white, in linear light) of a
@@ -529,18 +396,23 @@ Item {
             onPaint: {
                 if (src.toString() === "" || !isImageLoaded(src))
                     return
-                if (!(bannerImage.aspect > 0))
+                const iw = bannerImage.implicitWidth
+                const ih = bannerImage.implicitHeight
+                if (iw <= 0 || ih <= 0)
                     return
 
                 const ctx = getContext("2d")
                 ctx.clearRect(0, 0, width, height)
 
-                // Draw it the way the banner does: framed (zoomed and panned) to
-                // cover the thumbnail, the overflow cut off.
-                const f = face.bannerFraming || {}
-                const r = IM.drawRect(width, height, bannerImage.aspect * 1000, 1000, "crop",
-                                      f.zoom === undefined ? 1 : f.zoom, f.panX || 0, f.panY || 0)
-                ctx.drawImage(src, r.x, r.y, r.w, r.h)
+                // Draw it the way the banner does (PreserveAspectCrop): scaled
+                // to cover the thumbnail, centred, the overflow cut off.
+                let dw = width
+                let dh = width * ih / iw
+                if (dh < height) {
+                    dh = height
+                    dw = height * iw / ih
+                }
+                ctx.drawImage(src, (width - dw) / 2, (height - dh) / 2, dw, dh)
 
                 // Under the clock + date: banner x 41..191, y 10..60.
                 // Under the speed readout: banner x 411..561, y 12..58.
@@ -580,8 +452,8 @@ Item {
         // Hover: a light tint and a pencil, so it's clear it can be changed
         Rectangle {
             anchors.fill: parent
-            color: mt.pLine
-            opacity: face.bannerHovered ? 0.14 : 0
+            color: Theme.pLine
+            opacity: bannerArea.containsMouse ? 0.14 : 0
             topLeftRadius: 74
             topRightRadius: 74
             bottomLeftRadius: 50
@@ -598,8 +470,7 @@ Item {
             name: "stylus"
             size: 32
             anchors.centerIn: parent
-            // Only while there is no picture: with one, the Change / Frame keys say it.
-            opacity: face.bannerHovered && bannerImage.status !== Image.Ready ? 1 : 0
+            opacity: bannerArea.containsMouse ? 1 : 0
 
             Behavior on opacity {
                 NumberAnimation {
@@ -622,37 +493,6 @@ Item {
             }
         }
 
-        // On hover, with a picture: Change it, or Frame it (which part shows). Declared
-        // after bannerArea so they take their own clicks; they keep the hover between them.
-        Row {
-            id: bannerKeys
-            readonly property bool hovered: changeKey.hovered || frameKey.hovered
-            visible: bannerImage.status === Image.Ready && face.bannerHovered
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.rightMargin: 24
-            anchors.bottomMargin: 20
-            spacing: 10
-            FaceKey {
-                id: changeKey
-                icon: "image"
-                text: "Change"
-                onClicked: {
-                    face.bannerPickRequested()
-                    face.panelCloseRequested()
-                }
-            }
-            FaceKey {
-                id: frameKey
-                icon: "crop"
-                text: "Frame"
-                onClicked: {
-                    face.panelCloseRequested()
-                    face.bannerFrameRequested()
-                }
-            }
-        }
-
         // A small "clear" badge, top-right, so removing a set banner
         // doesn't need a right-click to discover -- only shown once
         // there's actually something to clear, and only on hover, same
@@ -661,23 +501,27 @@ Item {
         // a re-pick underneath it.
         Rectangle {
             id: bannerRemove
-            // Same fix as ever: include bannerRemoveArea's own hover so the badge doesn't fight
-            // itself for visibility once the cursor is on it.
-            // Two clicks to remove (the picture's stored copy is deleted, there is no
-            // getting it back): the first arms the badge, which widens into "Remove?",
-            // the second removes. Leaving it, or 3 s, disarms it.
-            property bool armed: false
+            // Both mouse areas, not just bannerArea: once the cursor
+            // reaches the badge, bannerRemoveArea sits on top and
+            // "steals" hover from bannerArea underneath it, so
+            // bannerArea.containsMouse alone drops to false, the badge
+            // disappears, the cursor is back over plain bannerArea,
+            // containsMouse flips true again, the badge reappears --
+            // and repeats every frame the cursor holds still on it.
             visible: bannerImage.status === Image.Ready
-                && face.bannerHovered
-            onVisibleChanged: if (!visible) armed = false
-            // Right-aligned, so it grows to the left when armed; below the speed readout.
+                && (bannerArea.containsMouse || bannerRemoveArea.containsMouse)
+            // Nudged down/left from a plain 12px corner inset — the
+            // banner's own topRightRadius (74) eats into that corner
+            // more than the badge accounted for, pushing it past the
+            // phone's own frame. Sits below the internet-speed readout
+            // (top-right, see speedBlock) rather than on top of it.
             x: banner.width - width - 24
             y: 84
-            width: armed ? bannerRemoveLabel.implicitWidth + 32 + 6 : 32
+            width: 32
             height: 32
-            radius: height / 2
-            color: armed ? mt.accentCyan : mt.pLine
-            opacity: bannerRemoveArea.containsMouse || armed ? 1 : 0.8
+            radius: width / 2
+            color: Theme.pLine
+            opacity: bannerRemoveArea.containsMouse ? 1 : 0.8
             antialiasing: true
 
             Behavior on opacity {
@@ -685,40 +529,13 @@ Item {
                     duration: 120
                 }
             }
-            Behavior on width {
-                NumberAnimation {
-                    duration: 140
-                    easing.type: Easing.OutCubic
-                }
-            }
 
-            Row {
+            MaterialIcon {
+                name: "close"
+                size: 18
+                fill: 1
+                color: "white"
                 anchors.centerIn: parent
-                spacing: 4
-                MaterialIcon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    name: bannerRemove.armed ? "delete" : "close"
-                    size: 18
-                    fill: 1
-                    color: bannerRemove.armed ? mt.colBorder : "white"
-                }
-                Text {
-                    id: bannerRemoveLabel
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: bannerRemove.armed
-                    text: "Remove?"
-                    color: mt.colBorder
-                    font.family: mt.fontFamily
-                    font.pixelSize: 18 - 3
-                    font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
-                }
-            }
-
-            Timer {
-                interval: 3000
-                running: bannerRemove.armed
-                onTriggered: bannerRemove.armed = false
             }
 
             MouseArea {
@@ -726,14 +543,7 @@ Item {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (bannerRemove.armed) {
-                        bannerRemove.armed = false
-                        face.bannerResetRequested()
-                    } else {
-                        bannerRemove.armed = true
-                    }
-                }
+                onClicked: face.bannerResetRequested()
             }
         }
     }
@@ -747,16 +557,16 @@ Item {
         Text {
             text: face.clockText
             color: face.bannerInkLeft
-            font.family: mt.fontFamily
+            font.family: Theme.fontFamily
             font.pixelSize: 24
             font.weight: Font.ExtraBold
-            font.styleName: mt.fontStyleBold
+            font.styleName: Theme.fontStyleBold
         }
 
         Text {
             text: face.dateText
             color: face.bannerInkLeft
-            font.family: mt.fontFamily
+            font.family: Theme.fontFamily
             font.pixelSize: 20
         }
     }
@@ -797,10 +607,10 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: face.formatRate(face.downloadBps)
                 color: face.bannerInkRight
-                font.family: mt.fontFamily
+                font.family: Theme.fontFamily
                 font.pixelSize: 20
                 font.weight: Font.ExtraBold
-                font.styleName: mt.fontStyleBold
+                font.styleName: Theme.fontStyleBold
             }
         }
 
@@ -824,7 +634,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: face.formatRate(face.uploadBps)
                 color: face.bannerInkRight
-                font.family: mt.fontFamily
+                font.family: Theme.fontFamily
                 font.pixelSize: 20
             }
         }
@@ -856,22 +666,21 @@ Item {
             name: "account_circle"
             size: 24
             anchors.centerIn: parent
-            visible: avatarImage.status !== Image.Ready && !face.avatarHovered
+            visible: avatarImage.status !== Image.Ready && !avatarArea.containsMouse
         }
 
-        // Framed like the banner (PanelImages.framingFor("avatar")), decoded at 2x.
-        FramedImage {
+        Image {
             id: avatarImage
             anchors.fill: parent
             anchors.margins: avatar.imgInset
             source: face.avatarSource
-            framing: face.avatarFraming
-            decodeScale: 2
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            // Same reasoning as bannerImage above: permanently resident
+            // for the whole session, so cap the decode to the 120x120
+            // avatar slot at 2x for hidpi.
+            sourceSize: Qt.size(240, 240)
             visible: false
-            layer.enabled: true
-            layer.smooth: true
-            layer.textureSize: Qt.size(Math.ceil(width * face.renderScale * 2),
-                                       Math.ceil(height * face.renderScale * 2))
         }
 
         Item {
@@ -906,8 +715,8 @@ Item {
             anchors.fill: parent
             anchors.margins: avatar.imgInset
             radius: width / 2
-            color: mt.pLine
-            opacity: face.avatarHovered ? 0.14 : 0
+            color: Theme.pLine
+            opacity: avatarArea.containsMouse ? 0.14 : 0
 
             Behavior on opacity {
                 NumberAnimation {
@@ -921,7 +730,7 @@ Item {
             name: "stylus"
             size: 28
             anchors.centerIn: parent
-            opacity: face.avatarHovered ? 1 : 0
+            opacity: avatarArea.containsMouse ? 1 : 0
 
             Behavior on opacity {
                 NumberAnimation {
@@ -936,7 +745,7 @@ Item {
             radius: width / 2
             color: "transparent"
             border.width: 3
-            border.color: mt.pRingWhite
+            border.color: Theme.pRingWhite
             antialiasing: true
         }
 
@@ -954,40 +763,20 @@ Item {
         // Same clear badge as the banner's, sized down and tucked into
         // the bottom-right of the circle (a common "remove this avatar"
         // spot) so it doesn't cover the white ring's top edge.
-        // On hover, with a picture: Frame it (which part shows), bottom-left (the remove
-        // badge holds the bottom-right). A click on the avatar itself still changes it.
-        FaceKey {
-            id: avatarFrameKey
-            visible: avatarImage.status === Image.Ready && face.avatarHovered
-            x: -6
-            y: avatar.height - height + 2
-            size: 40
-            icon: "crop"
-            onClicked: {
-                face.panelCloseRequested()
-                face.avatarFrameRequested()
-            }
-        }
-
         Rectangle {
             id: avatarRemove
-            // Same fix as ever: include avatarRemoveArea's own hover so the badge doesn't fight
-            // itself for visibility once the cursor is on it.
-            // Two clicks to remove (the picture's stored copy is deleted, there is no
-            // getting it back): the first arms the badge, which widens into "Remove?",
-            // the second removes. Leaving it, or 3 s, disarms it.
-            property bool armed: false
+            // Same fix as bannerRemove: include avatarRemoveArea's own
+            // hover so the badge doesn't fight itself for visibility
+            // once the cursor is sitting on top of it.
             visible: avatarImage.status === Image.Ready
-                && face.avatarHovered
-            onVisibleChanged: if (!visible) armed = false
-            // Bottom-right of the circle, growing to the left when armed.
+                && (avatarArea.containsMouse || avatarRemoveArea.containsMouse)
             x: avatar.width - width - 2
             y: avatar.height - height - 2
-            width: armed ? avatarRemoveLabel.implicitWidth + 28 + 6 : 28
+            width: 28
             height: 28
-            radius: height / 2
-            color: armed ? mt.accentCyan : mt.pLine
-            opacity: avatarRemoveArea.containsMouse || armed ? 1 : 0.8
+            radius: width / 2
+            color: Theme.pLine
+            opacity: avatarRemoveArea.containsMouse ? 1 : 0.8
             antialiasing: true
 
             Behavior on opacity {
@@ -995,40 +784,13 @@ Item {
                     duration: 120
                 }
             }
-            Behavior on width {
-                NumberAnimation {
-                    duration: 140
-                    easing.type: Easing.OutCubic
-                }
-            }
 
-            Row {
+            MaterialIcon {
+                name: "close"
+                size: 16
+                fill: 1
+                color: "white"
                 anchors.centerIn: parent
-                spacing: 4
-                MaterialIcon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    name: avatarRemove.armed ? "delete" : "close"
-                    size: 16
-                    fill: 1
-                    color: avatarRemove.armed ? mt.colBorder : "white"
-                }
-                Text {
-                    id: avatarRemoveLabel
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: avatarRemove.armed
-                    text: "Remove?"
-                    color: mt.colBorder
-                    font.family: mt.fontFamily
-                    font.pixelSize: 16 - 3
-                    font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
-                }
-            }
-
-            Timer {
-                interval: 3000
-                running: avatarRemove.armed
-                onTriggered: avatarRemove.armed = false
             }
 
             MouseArea {
@@ -1036,14 +798,7 @@ Item {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (avatarRemove.armed) {
-                        avatarRemove.armed = false
-                        face.avatarResetRequested()
-                    } else {
-                        avatarRemove.armed = true
-                    }
-                }
+                onClicked: face.avatarResetRequested()
             }
         }
     }
@@ -1057,10 +812,8 @@ Item {
         width: 254
         elide: Text.ElideRight
         text: face.userName + "@" + face.hostName
-        color: face.wallOn ? "#ffffff" : mt.pInk
-        style: face.wallOn ? Text.Outline : Text.Normal
-        styleColor: Qt.rgba(0.10, 0.10, 0.22, 0.85)
-        font.family: mt.fontFamily
+        color: Theme.pInk
+        font.family: Theme.fontFamily
         font.pixelSize: 20
     }
 
@@ -1090,7 +843,7 @@ Item {
     }
 
     QuickToggle {
-        flatShadow: mt.quickFlat
+        flatShadow: Theme.quickFlat
         kind: "square"
         x: face.headerX
         y: 276
@@ -1100,7 +853,7 @@ Item {
     }
 
     QuickToggle {
-        flatShadow: mt.quickFlat
+        flatShadow: Theme.quickFlat
         kind: "square"
         x: face.headerX + face.headerPitch
         y: 276
@@ -1110,7 +863,7 @@ Item {
     }
 
     QuickToggle {
-        flatShadow: mt.quickFlat
+        flatShadow: Theme.quickFlat
         kind: "square"
         x: face.headerX + face.headerPitch * 2
         y: 276
@@ -1122,7 +875,7 @@ Item {
 
     // ===== toggles =====
     // ===== button grid =====
-    readonly property var tileLayout: QT.pack(face.tiles, face.tileColumns, mt.quickFlat)
+    readonly property var tileLayout: QT.pack(face.tiles, face.tileColumns, Theme.quickFlat)
     property real tileExtra: tileLayout.height - QT.baseGridHeight
     Behavior on tileExtra {
         NumberAnimation {
@@ -1316,7 +1069,6 @@ Item {
     // network list to pick from, so it does nothing. Only one of these is
     // ever open: opening one closes the rest.
     function closeDialogs() {
-        face.keepAwakeDialogOpen = false
         face.networkDialogOpen = false
         face.bluetoothDialogOpen = false
         face.nightLightDialogOpen = false
@@ -1337,9 +1089,6 @@ Item {
         } else if (id === "microphone" || id === "speaker") {
             face.closeDialogs()
             face.audioDialogKind = id
-        } else if (id === "keepAwake") {
-            face.closeDialogs()
-            face.keepAwakeDialogOpen = true
         }
     }
 
@@ -1349,7 +1098,7 @@ Item {
         width: 575
         height: 275 + face.tileExtra
         radius: 40
-        color: face.wallOn ? Qt.alpha(face.placeholderGrey, face.cardAlpha) : face.placeholderGrey
+        color: face.placeholderGrey
         antialiasing: true
     }
 
@@ -1461,7 +1210,7 @@ Item {
 
             VolumeSlider {
                 id: slider
-                flatShadow: mt.quickFlat
+                flatShadow: Theme.quickFlat
                 visible: tile.sliderMode
                 sliderWidth: tile.slotW
                 // Edit mode takes over the mouse (see editArea below), so
@@ -1482,7 +1231,7 @@ Item {
             }
 
             QuickToggle {
-                flatShadow: mt.quickFlat
+                flatShadow: Theme.quickFlat
                 id: toggle
                 visible: !tile.sliderMode
                 // Wide (icon + name + status, e.g. the Wi-Fi network or the
@@ -1562,7 +1311,7 @@ Item {
                 width: 24
                 height: 24
                 radius: width / 2
-                color: mt.pLine
+                color: Theme.pLine
                 antialiasing: true
 
                 MaterialIcon {
@@ -1589,7 +1338,7 @@ Item {
                 width: 24
                 height: 24
                 radius: width / 2
-                color: mt.pLine
+                color: Theme.pLine
                 // Dimmed when no other size would fit (the panel is full).
                 opacity: face.canResize(tile.pos) ? 1 : 0.35
                 antialiasing: true
@@ -1625,7 +1374,7 @@ Item {
         radius: 44
         color: "transparent"
         border.width: 3
-        border.color: mt.accentCyan
+        border.color: Theme.accentCyan
         antialiasing: true
     }
 
@@ -1823,15 +1572,13 @@ Item {
     // breathing room as above it, and clear of the screen's rounded
     // bottom corners (radius 74).
     Rectangle {
-        x: 40 + (mt.quickFlat ? 0 : 5)
+        x: 40 + (Theme.quickFlat ? 0 : 5)
         y: 655 + 4 + face.tileExtra
         width: 575
         height: 515 - face.tileExtra
         radius: 41
-        color: mt.pLineShadow
+        color: Theme.pLineShadow
         antialiasing: true
-        // Under a see-through card it would show through as a dark slab, not a shadow.
-        visible: !face.wallOn
     }
 
     Rectangle {
@@ -1844,15 +1591,15 @@ Item {
         width: 575
         height: 515 - face.tileExtra
         radius: 41
-        color: face.wallOn ? Qt.alpha(mt.pSurface, face.cardAlpha) : mt.pSurface
+        color: Theme.pSurface
         border.width: 3
-        border.color: mt.pLine
+        border.color: Theme.pLine
         clip: true
 
         readonly property bool empty: face.notifications.length === 0
 
-        // Nothing waiting: a quiet line in the card (emptyNote, below the list)
-        // instead of a blank card (issue #41).
+        // Nothing waiting: just the card's own plain white background --
+        // no separate empty-state art.
 
         // True for the short animated stretch after "Clear all" is
         // tapped: the cards are sliding themselves out but the data
@@ -1876,67 +1623,6 @@ Item {
                 face.notificationsCleared()
                 notificationsCard.clearing = false
                 face.panelCloseRequested()
-            }
-        }
-
-        // Nothing waiting: a muted line, a little cheeky, instead of a blank card. A
-        // new one is picked each time the list empties. Placed in the part of the
-        // list that is on the monitor (only the top of the phone shows when it is up,
-        // so the middle of the whole card can be off-screen), and faded rather than
-        // popped so "Clear all"'s slide-out isn't cut short.
-        Column {
-            id: emptyNote
-
-            readonly property bool shown: notificationsCard.empty && !notificationsCard.clearing
-            readonly property var lines: [
-                "Nothing here. Suspiciously quiet.",
-                "All caught up. Go touch some grass.",
-                "No notifications. Even the group chat is asleep.",
-                "Inbox zero. The phone is proud of you.",
-                "Nothing new. Miku says hi anyway.",
-                "Silence. Enjoy it while it lasts."
-            ]
-            property string line: lines[0]
-
-            function pick() {
-                let next = emptyNote.line
-                // Not the same one twice in a row.
-                while (emptyNote.lines.length > 1 && next === emptyNote.line)
-                    next = emptyNote.lines[Math.floor(Math.random() * emptyNote.lines.length)]
-                emptyNote.line = next
-            }
-
-            onShownChanged: if (shown) pick()
-            Component.onCompleted: pick()
-
-            x: (notificationsCard.width - width) / 2
-            y: list.y + Math.max(10, (Math.min(list.height, 200) - height) / 2)
-            width: 460
-            spacing: 6
-            opacity: emptyNote.shown ? 1 : 0
-            visible: opacity > 0.01
-
-            Behavior on opacity {
-                NumberAnimation { duration: 220 }
-            }
-
-            MaterialIcon {
-                anchors.horizontalCenter: parent.horizontalCenter
-                name: "bedtime"
-                size: 26
-                color: mt.pInkSub
-                opacity: 0.8
-            }
-
-            Text {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
-                text: emptyNote.line
-                color: mt.pInkSub
-                font.family: mt.fontFamily
-                font.pixelSize: 16
-                font.weight: Font.DemiBold
             }
         }
 
@@ -2050,7 +1736,7 @@ Item {
                 }
 
                 // The stack behind a collapsed group's card.
-                readonly property color peekTone: mt.classic ? Qt.color("#e9e9e9") : Qt.darker(mt.pSurfaceHover, 1.12)
+                readonly property color peekTone: Theme.classic ? Qt.color("#e9e9e9") : Qt.darker(Theme.pSurfaceHover, 1.12)
 
                 // 1 while the group is collapsed, 0 once opened: fades the stack
                 // out. Kept apart from the drag, so following the card is not
@@ -2165,7 +1851,7 @@ Item {
             width: 6
             height: Math.max(30, list.visibleArea.heightRatio * track)
             radius: 3
-            color: mt.pSurfaceRing
+            color: Theme.pSurfaceRing
             antialiasing: true
         }
         antialiasing: true
@@ -2193,9 +1879,9 @@ Item {
         readonly property real reachH: Math.max(0, Math.min(height,
             face.visibleBottomLeft + face.visibleExtra - y))
         radius: 41
-        color: mt.pSurface
+        color: Theme.pSurface
         border.width: 3
-        border.color: mt.pLine
+        border.color: Theme.pLine
         clip: true
         opacity: face.editing ? 1 : 0
         visible: opacity > 0.01
@@ -2229,11 +1915,11 @@ Item {
                 id: columnsLabel
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Columns"
-                color: mt.pInk
-                font.family: mt.fontFamily
+                color: Theme.pInk
+                font.family: Theme.fontFamily
                 font.pixelSize: 18
                 font.weight: Font.ExtraBold
-                font.styleName: mt.fontStyleBold
+                font.styleName: Theme.fontStyleBold
             }
 
             Row {
@@ -2255,9 +1941,9 @@ Item {
                         width: 46
                         height: 40
                         radius: 20
-                        color: chip.current ? mt.accentMint : mt.pSurfaceDivider
+                        color: chip.current ? Theme.accentMint : Theme.pSurfaceDivider
                         border.width: 3
-                        border.color: mt.pLine
+                        border.color: Theme.pLine
                         opacity: chip.allowed || chip.current ? 1 : 0.4
                         antialiasing: true
 
@@ -2270,11 +1956,11 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: chip.modelData
-                            color: chip.current ? mt.colBorder : mt.pInk
-                            font.family: mt.fontFamily
+                            color: chip.current ? Theme.colBorder : Theme.pInk
+                            font.family: Theme.fontFamily
                             font.pixelSize: 18
                             font.weight: Font.ExtraBold
-                            font.styleName: mt.fontStyleBold
+                            font.styleName: Theme.fontStyleBold
                         }
 
                         MouseArea {
@@ -2331,7 +2017,7 @@ Item {
                         opacity: face.canAdd ? 1 : 0.4
 
                         QuickToggle {
-                            flatShadow: mt.quickFlat
+                            flatShadow: Theme.quickFlat
                             kind: "round"
                             anchors.horizontalCenter: parent.horizontalCenter
                             hoverLights: face.canAdd
@@ -2352,11 +2038,11 @@ Item {
                             elide: Text.ElideRight
                             lineHeight: 0.9
                             text: face.tileName(modelData)
-                            color: mt.pInk
-                            font.family: mt.fontFamily
+                            color: Theme.pInk
+                            font.family: Theme.fontFamily
                             font.pixelSize: 16
                             font.weight: Font.ExtraBold
-                            font.styleName: mt.fontStyleBold
+                            font.styleName: Theme.fontStyleBold
                         }
                     }
                 }
@@ -2371,7 +2057,7 @@ Item {
             width: 6
             height: Math.max(30, trayScroll.visibleArea.heightRatio * trayScroll.height)
             radius: 3
-            color: mt.pSurfaceRing
+            color: Theme.pSurfaceRing
             antialiasing: true
         }
 
@@ -2382,9 +2068,9 @@ Item {
             width: 520
             wrapMode: Text.WordWrap
             text: "Every button is on the panel. Remove one to see it here."
-            color: mt.pInk
+            color: Theme.pInk
             opacity: 0.67
-            font.family: mt.fontFamily
+            font.family: Theme.fontFamily
             font.pixelSize: 18
         }
 
@@ -2395,9 +2081,9 @@ Item {
             width: 520
             wrapMode: Text.WordWrap
             text: "The panel is full. Remove a button to make room."
-            color: mt.pInk
+            color: Theme.pInk
             opacity: 0.67
-            font.family: mt.fontFamily
+            font.family: Theme.fontFamily
             font.pixelSize: 18
         }
     }
@@ -2414,9 +2100,9 @@ Item {
         width: 229
         height: 31
         radius: 27
-        color: tagArea.containsMouse && !notificationsCard.empty && !notificationsCard.clearing ? mt.accentMint : mt.pSurface
+        color: tagArea.containsMouse && !notificationsCard.empty && !notificationsCard.clearing ? Theme.accentMint : Theme.pSurface
         border.width: 3
-        border.color: mt.pLine
+        border.color: Theme.pLine
 
         Behavior on color {
             ColorAnimation {
@@ -2428,11 +2114,11 @@ Item {
             anchors.centerIn: parent
             text: face.editing ? "Add buttons"
                 : (tagArea.containsMouse && !notificationsCard.empty && !notificationsCard.clearing ? "Clear all" : "Notifications")
-            color: mt.pInk
-            font.family: mt.fontFamily
+            color: Theme.pInk
+            font.family: Theme.fontFamily
             font.pixelSize: 20
             font.weight: Font.ExtraBold
-            font.styleName: mt.fontStyleBold
+            font.styleName: Theme.fontStyleBold
         }
 
         MouseArea {
@@ -2482,14 +2168,6 @@ Item {
         onAdvancedRequested: face.bluetoothAdvancedRequested()
         onConnectRequested: address => face.bluetoothConnectRequested(address)
         onDisconnectRequested: address => face.bluetoothDisconnectRequested(address)
-    }
-
-    KeepAwakeDialog {
-        id: keepAwakeDialog
-        open: face.keepAwakeDialogOpen
-        mode: face.keepAwakeMode
-        onCloseRequested: face.keepAwakeDialogOpen = false
-        onModeSelected: m => face.keepAwakeModeRequested(m)
     }
 
     VolumeMixerDialog {
@@ -2618,21 +2296,21 @@ Item {
 
         // Hard shadow
         Rectangle {
-            x: mt.quickFlat ? 0 : 5
+            x: Theme.quickFlat ? 0 : 5
             y: 4
             width: parent.width
             height: parent.height
             radius: 34
-            color: mt.pLineShadow
+            color: Theme.pLineShadow
             antialiasing: true
         }
 
         Rectangle {
             anchors.fill: parent
             radius: 34
-            color: mt.pSurface
+            color: Theme.pSurface
             border.width: alertCard.critical ? 5 : 3
-            border.color: mt.pLine
+            border.color: Theme.pLine
             antialiasing: true
         }
 
@@ -2647,7 +2325,7 @@ Item {
                 visible: !alertCard.shellIcon
                 anchors.fill: parent
                 radius: width / 2
-                color: mt.pSurface
+                color: Theme.pSurface
                 antialiasing: true
             }
 
@@ -2683,8 +2361,8 @@ Item {
             width: 340
             elide: Text.ElideRight
             text: alertCard.e !== null ? alertCard.e.app : ""
-            color: mt.pInkSub
-            font.family: mt.fontFamily
+            color: Theme.pInkSub
+            font.family: Theme.fontFamily
             font.pixelSize: 15
             font.weight: Font.Medium
         }
@@ -2695,8 +2373,8 @@ Item {
             width: 70
             horizontalAlignment: Text.AlignRight
             text: "now"
-            color: mt.pInkSub
-            font.family: mt.fontFamily
+            color: Theme.pInkSub
+            font.family: Theme.fontFamily
             font.pixelSize: 15
             font.weight: Font.Medium
         }
@@ -2707,11 +2385,11 @@ Item {
             width: 434
             elide: Text.ElideRight
             text: alertCard.e !== null ? alertCard.e.title : ""
-            color: mt.pInk
-            font.family: mt.fontFamily
+            color: Theme.pInk
+            font.family: Theme.fontFamily
             font.pixelSize: 23
             font.weight: Font.ExtraBold
-            font.styleName: mt.fontStyleBold
+            font.styleName: Theme.fontStyleBold
         }
 
         Text {
@@ -2724,19 +2402,18 @@ Item {
             maximumLineCount: 2
             elide: Text.ElideRight
             lineHeight: 0.92
-            color: mt.pInk
-            font.family: mt.fontFamily
+            color: Theme.pInk
+            font.family: Theme.fontFamily
             font.pixelSize: 17
         }
 
-        // Resting the pointer on the card brings the whole phone up (the same as
-        // clicking it: alertActivated() -> QuickPanel.claim()). After a second, not a
-        // beat: the pointer on its way to swipe the phone away or right-click it
-        // (QuickPanel.qml, alertTouch) must have time to do that first; it used to be
-        // 180 ms, which opened the phone under almost anyone aiming at it.
+        // Hovering the card brings the whole phone up (the same as clicking
+        // it: alertActivated() -> QuickPanel.claim()). A short beat first,
+        // so the pointer just crossing the spot where a card happens to
+        // drop in doesn't throw the phone open.
         Timer {
             id: hoverOpen
-            interval: 1000
+            interval: 180
             onTriggered: {
                 if (face.alertShown)
                     face.alertActivated()

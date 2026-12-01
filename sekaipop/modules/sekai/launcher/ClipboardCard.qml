@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import "../../common/functions/Extras.js" as X
 import qs.modules.common
 import qs.modules.common.widgets
@@ -12,20 +11,12 @@ import qs.modules.sekai.phone
 // were copied show as a picture. Typing after "clip " filters the list. Click
 // an entry to pick it, double-click to copy it right away.
 //
-// The pin key (or Ctrl+P) keeps the picked entry: pinned ones sit at the top with a
-// pin on their disc and outlive the history (its size cap, Clear history, Delete).
-// Press it again, or Delete, to let a pin go.
-//
 // Pure UI. `entries` is the (already filtered) list from ExtrasSource --
-// pins first ({ ..., pinned: true }, ClipPins.js), then
 // [{ id, preview, image, line }], newest first -- and `fullText` /
 // `fullImage` are the picked entry's contents, which ExtrasSource loads when
 // this card reports a new pick (`highlighted`).
 PhoneCard {
     id: root
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
 
     property var entries: []
     property bool available: true
@@ -45,7 +36,6 @@ PhoneCard {
     signal highlighted(var entry)
     signal copyRequested(var entry)
     signal deleteRequested(var entry)
-    signal pinRequested(var entry)
     signal closeRequested()
 
     // The id of the picked entry, so a refresh that shifts every index
@@ -101,14 +91,7 @@ PhoneCard {
             copyRequested(e)
     }
 
-    // Ctrl+P from the search box (LauncherFace.qml): the pin key.
-    function togglePin() {
-        const e = entryAt(current)
-        if (e)
-            pinRequested(e)
-    }
-
-    readonly property color darkInk: mt.colBorder
+    readonly property color darkInk: Theme.colBorder
 
     // ===== the room =====
     readonly property real headH: 44
@@ -148,8 +131,8 @@ PhoneCard {
             anchors.verticalCenter: parent.verticalCenter
             elide: Text.ElideRight
             text: root.filter === "" ? "Clipboard" : "Matching \u201c" + X.oneLine(root.filter, 18) + "\u201d"
-            color: mt.pInk
-            font.family: mt.fontFamily
+            color: Theme.pInk
+            font.family: Theme.fontFamily
             font.pixelSize: 26
             font.weight: Font.ExtraBold
         }
@@ -165,14 +148,14 @@ PhoneCard {
             radius: (height - shadow) / 2
             borderW: 2.5
             shadow: 3
-            fill: mt.accentCyan
+            fill: Theme.accentCyan
 
             Text {
                 id: countText
                 anchors.centerIn: parent
                 text: root.entries.length
                 color: root.darkInk
-                font.family: mt.fontFamily
+                font.family: Theme.fontFamily
                 font.pixelSize: 18
                 font.weight: Font.ExtraBold
             }
@@ -210,7 +193,7 @@ PhoneCard {
                 anchors.fill: parent
                 radius: (height - shadow) / 2
                 borderW: row.sel ? 5 : 3
-                fill: row.sel ? mt.accentMint : (rowArea.containsMouse ? mt.pSurfaceHover : mt.pSurface)
+                fill: row.sel ? Theme.accentMint : (rowArea.containsMouse ? Theme.pSurfaceHover : Theme.pSurface)
 
                 Rectangle {
                     id: glyphDisc
@@ -219,15 +202,14 @@ PhoneCard {
                     width: 36
                     height: 36
                     radius: 18
-                    color: row.sel ? Qt.rgba(1, 1, 1, 0.55) : mt.pSurfaceHover
+                    color: row.sel ? Qt.rgba(1, 1, 1, 0.55) : Theme.pSurfaceHover
 
                     MaterialIcon {
                         anchors.centerIn: parent
-                        name: row.modelData.pinned ? "push_pin" : (row.modelData.image ? "image" : "notes")
-                        fill: row.modelData.pinned ? 1 : mt.iconFill
+                        name: row.modelData.image ? "image" : "notes"
                         size: 22
                         weight: 600
-                        color: row.sel ? root.darkInk : mt.pInkSub
+                        color: row.sel ? root.darkInk : Theme.pInkSub
                     }
                 }
 
@@ -239,8 +221,8 @@ PhoneCard {
                     anchors.verticalCenter: parent.verticalCenter
                     elide: Text.ElideRight
                     text: row.modelData.image ? X.imageLabel(row.modelData.preview) : X.oneLine(row.modelData.preview, 80)
-                    color: row.sel ? root.darkInk : mt.pInk
-                    font.family: mt.fontFamily
+                    color: row.sel ? root.darkInk : Theme.pInk
+                    font.family: Theme.fontFamily
                     font.pixelSize: 20
                     font.weight: row.sel ? Font.ExtraBold : Font.Bold
                 }
@@ -265,7 +247,7 @@ PhoneCard {
         width: 6
         height: Math.max(30, list.height * list.height / Math.max(1, list.contentHeight))
         radius: 3
-        color: mt.pSurfaceRing
+        color: Theme.pSurfaceRing
         antialiasing: true
     }
 
@@ -278,8 +260,8 @@ PhoneCard {
         visible: root.entries.length === 0
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
-        color: mt.pInkSub
-        font.family: mt.fontFamily
+        color: Theme.pInkSub
+        font.family: Theme.fontFamily
         font.pixelSize: 21
         font.weight: Font.Bold
         lineHeight: 1.25
@@ -306,7 +288,7 @@ PhoneCard {
             width: sheet.faceW - 28
             height: sheet.faceH - 28 - root.barH + 6
             radius: 20
-            color: mt.pSurfaceHover
+            color: Theme.pSurfaceHover
             clip: true
 
             // text entry: everything, selectable
@@ -331,8 +313,8 @@ PhoneCard {
                     wrapMode: TextEdit.Wrap
                     // the whole text; the short preview only when it could not be loaded
                     text: root.loading ? "" : (root.fullText !== "" || !root.failed ? root.fullText : (root.currentEntry ? root.currentEntry.preview : ""))
-                    color: mt.pInk
-                    selectionColor: mt.accentCyan
+                    color: Theme.pInk
+                    selectionColor: Theme.accentCyan
                     selectedTextColor: root.darkInk
                     font.family: "monospace"
                     font.pixelSize: 17
@@ -364,8 +346,8 @@ PhoneCard {
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 wrapMode: Text.WordWrap
-                color: mt.pInkSub
-                font.family: mt.fontFamily
+                color: Theme.pInkSub
+                font.family: Theme.fontFamily
                 font.pixelSize: 19
                 font.weight: Font.Bold
                 text: "This picture can\u2019t be shown here (its format is not supported).\nCopy still puts it back on the clipboard."
@@ -380,8 +362,8 @@ PhoneCard {
                 text: root.currentEntry === null ? "Pick something above"
                     : (root.loading ? "Loading\u2026"
                         : "Could not load this picture" + (root.error !== "" ? "\n" + X.oneLine(root.error, 120) : ""))
-                color: mt.pInkSub
-                font.family: mt.fontFamily
+                color: Theme.pInkSub
+                font.family: Theme.fontFamily
                 font.pixelSize: 20
                 font.weight: Font.Bold
             }
@@ -394,7 +376,7 @@ PhoneCard {
                 width: 6
                 height: Math.max(24, flick.height * flick.height / Math.max(1, flick.contentHeight))
                 radius: 3
-                color: mt.pSurfaceRing
+                color: Theme.pSurfaceRing
                 antialiasing: true
             }
         }
@@ -409,46 +391,28 @@ PhoneCard {
             Text {
                 anchors.left: parent.left
                 anchors.leftMargin: 8
-                anchors.right: pinKey.left
+                anchors.right: delKey.left
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
                 elide: Text.ElideRight
-                color: mt.pInkSub
-                font.family: mt.fontFamily
+                color: Theme.pInkSub
+                font.family: Theme.fontFamily
                 font.pixelSize: 17
                 font.weight: Font.Bold
                 text: {
                     const e = root.currentEntry
                     if (!e)
                         return ""
-                    const pin = e.pinned ? "Pinned \u00b7 " : ""
                     if (e.image)
-                        return pin + X.imageLabel(e.preview)
+                        return X.imageLabel(e.preview)
                     if (root.loading)
                         return "Loading\u2026"
                     if (root.failed && root.fullText === "")
                         return "Preview only \u2014 the whole entry could not be loaded"
                     const t = root.fullText
                     const lines = t.split("\n").length
-                    return pin + t.length + " characters \u00b7 " + lines + (lines === 1 ? " line" : " lines")
+                    return t.length + " characters \u00b7 " + lines + (lines === 1 ? " line" : " lines")
                 }
-            }
-
-            // Lit (cyan, the pin filled in) while the picked entry is pinned.
-            PhoneKey {
-                id: pinKey
-                readonly property bool pinnedNow: root.currentEntry !== null && root.currentEntry.pinned === true
-                anchors.right: delKey.left
-                anchors.rightMargin: 10
-                anchors.verticalCenter: parent.verticalCenter
-                width: 64
-                height: 50
-                icon: "push_pin"
-                iconSize: 26
-                fill: pinnedNow ? mt.accentCyan : mt.pSurface
-                ink: pinnedNow ? root.darkInk : mt.pInk
-                enabled: root.currentEntry !== null
-                onClicked: root.pinRequested(root.currentEntry)
             }
 
             PhoneKey {
@@ -474,7 +438,7 @@ PhoneCard {
                 height: 50
                 label: "Copy"
                 fontSize: 22
-                fill: mt.accentMint
+                fill: Theme.accentMint
                 ink: root.darkInk
                 enabled: root.currentEntry !== null
                 onClicked: root.activate()

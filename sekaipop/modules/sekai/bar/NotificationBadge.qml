@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
 
@@ -13,34 +12,25 @@ import qs.modules.common.widgets
 Item {
     id: root
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
-
     property int count: 0
     property bool doNotDisturb: false
 
-    // Which edge the bar is on, so the hover tag opens towards the screen.
-    property string barPosition: "top"
-
-    // What the hover tag says.
-    readonly property string tipText: (root.count === 0 ? "No notifications" : root.count + (root.count === 1 ? " notification" : " notifications")) + (root.doNotDisturb ? " · do not disturb" : "")
-
     signal clicked()
 
-    implicitWidth: mt.pillHeight
-    implicitHeight: mt.pillHeight + mt.shadowOffset
+    implicitWidth: Theme.pillHeight
+    implicitHeight: Theme.pillHeight + Theme.shadowOffset
 
     Pill {
         id: pill
         anchors.fill: parent
-        cornerRadius: mt.radiusBadge
+        cornerRadius: Theme.radiusBadge
         ringWidth: 8
-        fillColor: root.doNotDisturb ? mt.surface : mt.accentCyan
+        fillColor: root.doNotDisturb ? Theme.surface : Theme.accentCyan
         pressed: area.pressed
 
         MaterialIcon {
             // (Capsule: the chip is dark, so the ink is the chip's own.)
-            color: pill.capsule ? mt.capInk : (root.doNotDisturb ? mt.ink : mt.colBorder)
+            color: pill.capsule ? Theme.capInk : (root.doNotDisturb ? Theme.ink : Theme.colBorder)
             anchors.centerIn: parent
             size: 18
             name: root.doNotDisturb ? "notifications_off" : "notifications_active"
@@ -57,7 +47,7 @@ Item {
             radius: 8
             color: "#e0575b"
             border.width: 2
-            border.color: mt.ringWhite
+            border.color: Theme.ringWhite
             implicitWidth: Math.max(16, countLabel.implicitWidth + 8)
             implicitHeight: 16
 
@@ -66,10 +56,10 @@ Item {
                 anchors.centerIn: parent
                 text: root.count > 9 ? "9+" : root.count
                 color: "#ffffff"
-                font.family: mt.fontFamily
+                font.family: Theme.fontFamily
                 font.pixelSize: 9
                 font.weight: Font.ExtraBold
-                font.styleName: mt.fontStyleBold
+                font.styleName: Theme.fontStyleBold
             }
             antialiasing: true
         }
@@ -78,16 +68,7 @@ Item {
     MouseArea {
         id: area
         anchors.fill: parent
-        hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: root.clicked()
-    }
-
-    // The hover tag (BarTip.qml): what the popup behind the click would tell you, at a glance.
-    BarTip {
-        shown: area.containsMouse
-        pressed: area.pressed
-        text: root.tipText
-        barPosition: root.barPosition
     }
 }

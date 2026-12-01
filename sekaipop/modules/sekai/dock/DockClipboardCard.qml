@@ -86,19 +86,19 @@ DockCard {
             height: 13
             radius: 4
             rotation: 45
-            color: mt.accentMint
+            color: Theme.accentMint
             border.width: 2
-            border.color: mt.line
+            border.color: Theme.line
         }
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: "Clipboard"
-            color: mt.ink
-            font.family: mt.fontFamily
+            color: Theme.ink
+            font.family: Theme.fontFamily
             font.pixelSize: 17
             font.weight: Font.ExtraBold
-            font.styleName: mt.fontStyleBold
+            font.styleName: Theme.fontStyleBold
         }
     }
 
@@ -111,8 +111,8 @@ DockCard {
         text: root.missing
             ? "Needs cliphist and wl-clipboard installed."
             : "Nothing copied yet."
-        color: mt.inkSub
-        font.family: mt.fontFamily
+        color: Theme.inkSub
+        font.family: Theme.fontFamily
         font.pixelSize: 14
         font.weight: Font.Bold
     }
@@ -137,7 +137,7 @@ DockCard {
                     anchors.fill: parent
                     radius: 10
                     color: area.containsMouse
-                        ? Qt.rgba(mt.accentCyan.r, mt.accentCyan.g, mt.accentCyan.b, area.pressed ? 0.34 : 0.2)
+                        ? Qt.rgba(Theme.accentCyan.r, Theme.accentCyan.g, Theme.accentCyan.b, area.pressed ? 0.34 : 0.2)
                         : "transparent"
                     antialiasing: true
 
@@ -160,8 +160,8 @@ DockCard {
                     elide: Text.ElideRight
                     maximumLineCount: 1
                     text: row.modelData.image ? X.imageLabel(row.modelData.preview) : row.modelData.preview.replace(/\s+/g, " ").trim()
-                    color: mt.ink
-                    font.family: mt.fontFamily
+                    color: Theme.ink
+                    font.family: Theme.fontFamily
                     font.pixelSize: 14
                     font.weight: Font.Bold
                 }
@@ -181,9 +181,9 @@ DockCard {
                     width: 26
                     height: 26
                     radius: 8
-                    color: mt.surface
+                    color: Theme.surface
                     border.width: 2
-                    border.color: delArea.containsMouse ? "#e0575b" : mt.line
+                    border.color: delArea.containsMouse ? "#e0575b" : Theme.line
                     opacity: area.containsMouse || delArea.containsMouse ? 1 : 0
                     visible: opacity > 0.01
                     antialiasing: true

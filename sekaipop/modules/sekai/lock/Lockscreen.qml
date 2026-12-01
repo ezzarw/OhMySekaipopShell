@@ -104,49 +104,7 @@ Scope {
             }
         }
     }
-    Process {
-        id: logindWatcher
-        property bool awaitingSleepState: false
-        running: true
-        command: [
-            "setpriv", "--pdeathsig", "TERM", "dbus-monitor", "--system",
-            "type='signal',sender='org.freedesktop.login1',interface='org.freedesktop.login1.Session',member='Lock'",
-            "type='signal',sender='org.freedesktop.login1',interface='org.freedesktop.login1.Manager',member='PrepareForSleep'"
-        ]
-        stdout: SplitParser {
-            onRead: line => {
-                // dbus-monitor prints: signal time=... sender=... member=Lock
-                if (line.startsWith("signal ") && line.includes("member=Lock")) {
-                    LockState.lock()
-                    return
-                }
-                // PrepareForSleep carries its boolean on the next output line.
-                if (line.startsWith("signal ") && line.includes("member=PrepareForSleep")) {
-                    logindWatcher.awaitingSleepState = true
-                    return
-                }
-                if (logindWatcher.awaitingSleepState && line.trim() !== "") {
-                    logindWatcher.awaitingSleepState = false
-                    if (line.trim() === "boolean false")
-                        lockContext.resumeFromSleep()
-                }
-            }
-        }
-        onExited: {
-            if (restartTimer.attempts < 5)
-                restartTimer.start()
-        }
-    }
 
-    Timer {
-        id: restartTimer
-        property int attempts: 0
-        interval: 3000
-        onTriggered: {
-            attempts++
-            logindWatcher.running = true
-        }
-    }
     IpcHandler {
         target: "lock"
 

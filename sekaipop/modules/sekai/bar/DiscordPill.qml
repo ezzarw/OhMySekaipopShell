@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import QtQuick.Effects
 import qs.services
 import qs.modules.common
@@ -28,9 +27,6 @@ import qs.modules.common.widgets
 // no room (`visible` is false once it has finished shrinking).
 Item {
     id: root
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
 
     property bool vertical: false
     // Which edge the bar is on, so the tag opens towards the screen.
@@ -126,7 +122,7 @@ Item {
     Pill {
         id: pill
         anchors.fill: parent
-        cornerRadius: mt.radiusBadge
+        cornerRadius: Theme.radiusBadge
         ringWidth: vertical ? 6 : 8
         capKeepsFill: true   // Capsule bar: the blurple is the state, keep it
         fillColor: root.blurple
@@ -134,8 +130,8 @@ Item {
 
         implicitWidth: root.vertical ? pill.barVWidth
                                      : row.implicitWidth + 2 * ringWidth + 14
-        implicitHeight: root.vertical ? col.implicitHeight + (pill.capsule ? 4 : 2 * ringWidth) + 12 + mt.shadowOffset
-                                      : mt.pillHeight + mt.shadowOffset
+        implicitHeight: root.vertical ? col.implicitHeight + (pill.capsule ? 4 : 2 * ringWidth) + 12 + Theme.shadowOffset
+                                      : Theme.pillHeight + Theme.shadowOffset
 
         // ===== flat bar =====
         Row {
@@ -154,8 +150,8 @@ Item {
                 width: Math.min(implicitWidth, 150)
                 text: root.labelText
                 elide: Text.ElideRight
-                color: mt.textWhite
-                font.family: mt.fontFamily
+                color: Theme.textWhite
+                font.family: Theme.fontFamily
                 font.pixelSize: 13
                 font.weight: Font.Bold
             }
@@ -184,8 +180,8 @@ Item {
                 visible: !root.shownAuth
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: root.countText
-                color: mt.textWhite
-                font.family: mt.fontFamily
+                color: Theme.textWhite
+                font.family: Theme.fontFamily
                 font.pixelSize: 12
                 font.weight: Font.Bold
             }
@@ -205,7 +201,7 @@ Item {
         MaterialIcon {
             name: "headset"
             size: 18
-            color: mt.textWhite
+            color: Theme.textWhite
         }
     }
 
@@ -261,7 +257,7 @@ Item {
         MaterialIcon {
             name: root.deafened ? "headset_off" : (root.muted ? "mic_off" : "mic")
             size: 18
-            color: mt.textWhite
+            color: Theme.textWhite
             opacity: root.muted || root.deafened ? 1 : 0.8
         }
     }
@@ -272,9 +268,6 @@ Item {
     // needs comes in as a property.)
     component Avatar: Item {
         id: av
-
-        // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-        readonly property var mt: Theme.of(QsWindow.window)
         property var user: null
         property color base: "#5865f2"
         property real diameter: 24
@@ -288,7 +281,7 @@ Item {
             radius: width / 2
             color: av.base
             border.width: 2
-            border.color: av.talking ? mt.textWhite : av.base
+            border.color: av.talking ? Theme.textWhite : av.base
             Behavior on border.color { ColorAnimation { duration: 120 } }
         }
 
@@ -303,8 +296,8 @@ Item {
             Text {
                 anchors.centerIn: parent
                 text: av.user ? String(av.user.nick || "?").charAt(0).toUpperCase() : "?"
-                color: mt.textWhite
-                font.family: mt.fontFamily
+                color: Theme.textWhite
+                font.family: Theme.fontFamily
                 font.pixelSize: 11
                 font.weight: Font.Bold
             }
@@ -378,7 +371,6 @@ Item {
 
     BarTip {
         shown: area.containsMouse && !root.panelOpen
-        pressed: area.pressed
         text: root.tipText
         barPosition: root.barPosition
     }

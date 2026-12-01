@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
 
@@ -13,9 +12,6 @@ import qs.modules.common.widgets
 Item {
     id: root
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
-
     property bool available: false
     property int percentage: 0
     property bool isCharging: false
@@ -25,19 +21,13 @@ Item {
     // the percentage instead of beside it.
     property bool vertical: false
 
-    // Which edge the bar is on, so the hover tag opens towards the screen.
-    property string barPosition: "top"
-
-    // What the hover tag says.
-    readonly property string tipText: "Battery: " + root.percentage + "%" + (root.isCharging ? " · charging" : (root.isLow ? " · low" : ""))
-
     signal clicked()
 
     visible: available
     implicitWidth: available ? pill.implicitWidth : 0
     implicitHeight: pill.implicitHeight
 
-    readonly property color glyphTone: root.isLow ? "#e0575b" : mt.chipInk
+    readonly property color glyphTone: root.isLow ? "#e0575b" : Theme.chipInk
 
     // Picks the frame that matches the level: bolt while charging (the
     // set has no per-level charging glyph, just the one bolt), full at
@@ -52,14 +42,14 @@ Item {
     Pill {
         id: pill
         anchors.fill: parent
-        cornerRadius: mt.radiusBadge
-        fillColor: mt.chipFill
+        cornerRadius: Theme.radiusBadge
+        fillColor: Theme.chipFill
         pressed: area.pressed
         ringWidth: 6   // the bar's pills all share the Utility pill's ring
         implicitWidth: root.vertical ? pill.barVWidth : batteryRow.implicitWidth + (pill.capsule ? 20 : 26)
         implicitHeight: root.vertical
-            ? batteryColumn.implicitHeight + (pill.capsule ? 4 : 2 * ringWidth) + 12 + mt.shadowOffset
-            : mt.pillHeight + mt.shadowOffset
+            ? batteryColumn.implicitHeight + (pill.capsule ? 4 : 2 * ringWidth) + 12 + Theme.shadowOffset
+            : Theme.pillHeight + Theme.shadowOffset
 
         Column {
             id: batteryColumn
@@ -77,11 +67,11 @@ Item {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: root.percentage + "%"
-                color: mt.chipInk
-                font.family: mt.fontFamily
-                font.pixelSize: mt.fontSizeInfo
+                color: Theme.chipInk
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeInfo
                 font.weight: Font.ExtraBold
-                font.styleName: mt.fontStyleBold
+                font.styleName: Theme.fontStyleBold
             }
         }
 
@@ -101,11 +91,11 @@ Item {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.percentage + "%"
-                color: mt.chipInk
-                font.family: mt.fontFamily
-                font.pixelSize: mt.fontSizeInfo
+                color: Theme.chipInk
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSizeInfo
                 font.weight: Font.ExtraBold
-                font.styleName: mt.fontStyleBold
+                font.styleName: Theme.fontStyleBold
             }
         }
     }
@@ -113,16 +103,7 @@ Item {
     MouseArea {
         id: area
         anchors.fill: parent
-        hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: root.clicked()
-    }
-
-    // The hover tag (BarTip.qml): what the popup behind the click would tell you, at a glance.
-    BarTip {
-        shown: area.containsMouse
-        pressed: area.pressed
-        text: root.tipText
-        barPosition: root.barPosition
     }
 }

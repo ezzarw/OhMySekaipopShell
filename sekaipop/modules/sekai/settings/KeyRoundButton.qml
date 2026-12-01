@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
 
@@ -8,9 +7,6 @@ import qs.modules.common.widgets
 // icon (the fixed row's padlock).
 Item {
     id: root
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
 
     property string icon: ""
     property string tip: ""
@@ -33,7 +29,7 @@ Item {
         width: 44
         height: 44
         radius: 22
-        color: mt.pLineShadow
+        color: Theme.pLineShadow
         antialiasing: true
     }
 
@@ -43,9 +39,9 @@ Item {
         width: 44
         height: 44
         radius: 22
-        color: root.flat ? "transparent" : mt.pSurface
+        color: root.flat ? "transparent" : Theme.pSurface
         border.width: root.flat ? 0 : 3
-        border.color: mt.pLine
+        border.color: Theme.pLine
         antialiasing: true
 
         Rectangle {
@@ -56,8 +52,8 @@ Item {
             antialiasing: true
             gradient: Gradient {
                 orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: mt.accentCyan }
-                GradientStop { position: 1; color: mt.accentMint }
+                GradientStop { position: 0; color: Theme.accentCyan }
+                GradientStop { position: 1; color: Theme.accentMint }
             }
         }
 
@@ -65,7 +61,7 @@ Item {
             anchors.centerIn: parent
             name: root.icon
             size: 20
-            color: root.flat ? mt.pInkSub : (root.lit || root.hovered) ? mt.colBorder : mt.pInk
+            color: root.flat ? Theme.pInkSub : (root.lit || root.hovered) ? Theme.colBorder : Theme.pInk
         }
     }
 
@@ -90,17 +86,17 @@ Item {
         width: tipText.implicitWidth + 28
         height: 36
         radius: 12
-        color: mt.chipFill
+        color: Theme.chipFill
         border.width: 3
-        border.color: mt.pLine
+        border.color: Theme.pLine
         antialiasing: true
 
         Text {
             id: tipText
             anchors.centerIn: parent
             text: root.tip
-            color: mt.chipInk
-            font.family: mt.fontFamily
+            color: Theme.chipInk
+            font.family: Theme.fontFamily
             font.pixelSize: 14
             font.weight: Font.Black
         }

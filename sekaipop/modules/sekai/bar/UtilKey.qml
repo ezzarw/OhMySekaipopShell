@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
 
@@ -14,22 +13,14 @@ import qs.modules.common.widgets
 Item {
     id: root
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
-
     property string icon: ""
     property bool active: false
-    property color activeFill: mt.accentCyan
+    property color activeFill: Theme.accentCyan
 
     // The key's name (the flyout's caption shows it while the pointer is over it)
     // and whether the pointer is over it right now.
     property string label: ""
     readonly property bool hovered: area.containsMouse
-
-    // The bar's own pill shows the key's name as a hover tag (tip: true, with the bar's edge so
-    // it opens towards the screen). The flyout keypad has a caption for that instead.
-    property bool tip: false
-    property string barPosition: "top"
 
     // The bar's pill uses 30 x 24 and a 20 px glyph; the flyout's keypad bigger ones.
     property real keyWidth: 30
@@ -48,7 +39,7 @@ Item {
         anchors.margins: 2
         radius: 8
         antialiasing: true
-        color: root.active ? root.activeFill : mt.chipInk
+        color: root.active ? root.activeFill : Theme.chipInk
         opacity: root.active ? 1
             : (area.pressed ? 0.24 : (area.containsMouse ? 0.12 : 0))
 
@@ -60,7 +51,7 @@ Item {
         anchors.centerIn: parent
         name: root.icon
         size: root.iconSize
-        color: root.active ? mt.colBorder : mt.chipInk
+        color: root.active ? Theme.colBorder : Theme.chipInk
         scale: area.pressed ? 0.84 : 1
 
         Behavior on scale {
@@ -78,12 +69,5 @@ Item {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: root.clicked()
-    }
-
-    BarTip {
-        shown: root.tip && area.containsMouse
-        pressed: area.pressed
-        text: root.label
-        barPosition: root.barPosition
     }
 }

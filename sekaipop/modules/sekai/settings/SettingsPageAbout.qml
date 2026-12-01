@@ -32,8 +32,6 @@ SettingsPage {
         case "checking": return "Asking the remote…"
         case "current": return UpdateService.latest !== "" ? "Latest is " + UpdateService.latest : "Nothing newer upstream"
         case "behind":
-            if (UpdateService.updateError !== "")
-                return "The update didn't apply: " + UpdateService.updateError + "."
             if (UpdateService.isGit)
                 return UpdateService.behind + (UpdateService.behind === 1 ? " new commit" : " new commits") + " upstream"
             if (UpdateService.managed)
@@ -67,12 +65,12 @@ SettingsPage {
             height: 96
 
             Rectangle {
-                x: mt.quickFlat ? 0 : 5
+                x: Theme.quickFlat ? 0 : 5
                 y: 4
                 width: 90
                 height: 90
                 radius: 45
-                color: mt.pLineShadow
+                color: Theme.pLineShadow
                 antialiasing: true
             }
 
@@ -80,9 +78,9 @@ SettingsPage {
                 width: 90
                 height: 90
                 radius: 45
-                color: mt.pSurface
+                color: Theme.pSurface
                 border.width: 5
-                border.color: mt.pLine
+                border.color: Theme.pLine
                 antialiasing: true
 
                 Rectangle {
@@ -91,17 +89,17 @@ SettingsPage {
                     radius: width / 2
                     antialiasing: true
                     gradient: Gradient {
-                        GradientStop { position: 0.0; color: mt.accentMint }
-                        GradientStop { position: 1.0; color: mt.accentCyan }
+                        GradientStop { position: 0.0; color: Theme.accentMint }
+                        GradientStop { position: 1.0; color: Theme.accentCyan }
                     }
 
                     MaterialIcon {
                         anchors.centerIn: parent
                         size: 38
                         name: "palette"
-                        weight: mt.settingsIconWeight
-                        fill: mt.iconFill
-                        color: mt.colBorder
+                        weight: Theme.settingsIconWeight
+                        fill: Theme.iconFill
+                        color: Theme.colBorder
                     }
                 }
             }
@@ -114,17 +112,17 @@ SettingsPage {
 
             Text {
                 text: "SekaiPop"
-                color: mt.pInk
-                font.family: mt.fontFamily
+                color: Theme.pInk
+                font.family: Theme.fontFamily
                 font.pixelSize: 34
                 font.weight: Font.ExtraBold
-                font.styleName: mt.fontStyleBold
+                font.styleName: Theme.fontStyleBold
             }
 
             Text {
                 text: "A Quickshell shell for Hyprland, styled like a phone."
-                color: mt.pInkSub
-                font.family: mt.fontFamily
+                color: Theme.pInkSub
+                font.family: Theme.fontFamily
                 font.pixelSize: 17
             }
 
@@ -183,8 +181,8 @@ SettingsPage {
                 anchors.verticalCenter: parent.verticalCenter
                 size: 44
                 name: page.statusIcon
-                weight: mt.settingsIconWeight
-                color: UpdateService.status === "behind" ? ScrapbookTheme.accentPink : mt.pInk
+                weight: Theme.settingsIconWeight
+                color: UpdateService.status === "behind" ? ScrapbookTheme.accentPink : Theme.pInk
             }
 
             Column {
@@ -195,11 +193,11 @@ SettingsPage {
                     width: parent.width
                     elide: Text.ElideRight
                     text: page.statusTitle
-                    color: mt.pInk
-                    font.family: mt.fontFamily
+                    color: Theme.pInk
+                    font.family: Theme.fontFamily
                     font.pixelSize: 24
                     font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
+                    font.styleName: Theme.fontStyleBold
                 }
 
                 Text {
@@ -207,8 +205,8 @@ SettingsPage {
                     visible: text !== ""
                     wrapMode: Text.WordWrap
                     text: page.statusDetail
-                    color: mt.pInkSub
-                    font.family: mt.fontFamily
+                    color: Theme.pInkSub
+                    font.family: Theme.fontFamily
                     font.pixelSize: 17
                 }
             }
@@ -228,21 +226,10 @@ SettingsPage {
             icon: "download"
             label: "Update now"
             detail: UpdateService.updating ? (UpdateService.isGit ? "Pulling…" : "Downloading…")
-                : (UpdateService.updateError !== "" ? "Didn't apply, try again"
-                : UpdateService.updateMessage !== "" ? UpdateService.updateMessage
+                : (UpdateService.updateMessage !== "" ? UpdateService.updateMessage
                     : (UpdateService.isGit ? "Pull, then reload" : "Download, then reload"))
             busy: UpdateService.updating
             onActivated: UpdateService.update()
-        }
-
-        Text {
-            width: page.fullWidth
-            wrapMode: Text.WordWrap
-            text: "The shell's own update. Your plugins have their own card just below, with the same check, commits and Update; the two settings here are theirs too."
-            color: mt.pInkSub
-            font.family: mt.fontFamily
-            font.pixelSize: 15
-            font.weight: Font.DemiBold
         }
 
         SettingToggle {
@@ -281,7 +268,7 @@ SettingsPage {
                     Text {
                         width: 70
                         text: modelData.hash
-                        color: mt.pInkSub
+                        color: Theme.pInkSub
                         font.family: "monospace"
                         font.pixelSize: 15
                     }
@@ -290,8 +277,8 @@ SettingsPage {
                         width: page.fullWidth - 70 - 12 - 160 - 12
                         elide: Text.ElideRight
                         text: modelData.subject
-                        color: mt.pInk
-                        font.family: mt.fontFamily
+                        color: Theme.pInk
+                        font.family: Theme.fontFamily
                         font.pixelSize: 16
                         font.weight: Font.DemiBold
                     }
@@ -300,40 +287,13 @@ SettingsPage {
                         width: 160
                         horizontalAlignment: Text.AlignRight
                         text: modelData.age
-                        color: mt.pInkSub
-                        font.family: mt.fontFamily
+                        color: Theme.pInkSub
+                        font.family: Theme.fontFamily
                         font.pixelSize: 15
                     }
                 }
             }
         }
-    }
-
-    // The plugins' own update and getting new ones (docs/PLUGIN-INSTALL.md).
-    SettingsPluginsUpdate {
-        id: pluginsCard
-        settingsPage: page
-    }
-
-    SettingsGetPlugins {
-        id: getCard
-        settingsPage: page
-    }
-
-    // Desktop › Plugins' "Update in About" lands on the Plugins card.
-    function takeTarget() {
-        const t = PluginRepoService.aboutTarget
-        if (t === "" || !page.visible)
-            return
-        PluginRepoService.aboutTarget = ""
-        Qt.callLater(() => page.scrollToItem(t === "get" ? getCard : pluginsCard))
-    }
-
-    onVisibleChanged: if (visible) Qt.callLater(page.takeTarget)
-
-    Connections {
-        target: PluginRepoService
-        function onAboutTargetChanged() { page.takeTarget() }
     }
 
     SectionCard {
@@ -342,8 +302,8 @@ SettingsPage {
         Text {
             visible: UpdateService.changelog.length === 0
             text: "No CHANGELOG.md next to shell.qml."
-            color: mt.pInkSub
-            font.family: mt.fontFamily
+            color: Theme.pInkSub
+            font.family: Theme.fontFamily
             font.pixelSize: 17
         }
 
@@ -364,11 +324,11 @@ SettingsPage {
                     maximumLineCount: 2
                     elide: Text.ElideRight
                     text: entry.modelData.title
-                    color: entry.index === 0 ? mt.pInk : mt.pInkSub
-                    font.family: mt.fontFamily
+                    color: entry.index === 0 ? Theme.pInk : Theme.pInkSub
+                    font.family: Theme.fontFamily
                     font.pixelSize: 19
                     font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
+                    font.styleName: Theme.fontStyleBold
                 }
 
                 Repeater {
@@ -383,15 +343,15 @@ SettingsPage {
                             width: 6
                             height: 6
                             radius: 3
-                            color: mt.pInkSub
+                            color: Theme.pInkSub
                         }
 
                         Text {
                             width: page.halfWidth - 15
                             wrapMode: Text.WordWrap
                             text: modelData
-                            color: mt.pInk
-                            font.family: mt.fontFamily
+                            color: Theme.pInk
+                            font.family: Theme.fontFamily
                             font.pixelSize: 15
                         }
                     }
@@ -427,19 +387,19 @@ SettingsPage {
                     width: parent.width
                     elide: Text.ElideRight
                     text: modelData.who
-                    color: mt.pInk
-                    font.family: mt.fontFamily
+                    color: Theme.pInk
+                    font.family: Theme.fontFamily
                     font.pixelSize: 17
                     font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
+                    font.styleName: Theme.fontStyleBold
                 }
 
                 Text {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     text: modelData.what
-                    color: mt.pInkSub
-                    font.family: mt.fontFamily
+                    color: Theme.pInkSub
+                    font.family: Theme.fontFamily
                     font.pixelSize: 15
                 }
             }

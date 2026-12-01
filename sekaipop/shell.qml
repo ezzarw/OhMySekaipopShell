@@ -7,12 +7,10 @@ import qs.modules.common
 import qs.modules.sekai.background
 import qs.modules.sekai.bar
 import qs.modules.sekai.cheatSheet
-import qs.modules.sekai.keybinds
 import qs.modules.sekai.desktopMenu
 import qs.modules.sekai.desktopWidgets
 import qs.modules.sekai.dock
 import qs.modules.sekai.editMode
-import qs.modules.sekai.framing
 import qs.modules.sekai.keyboard
 import qs.modules.sekai.launcher
 import qs.modules.sekai.lock
@@ -46,20 +44,6 @@ ShellRoot {
         id: wallpaperLayers
         model: Quickshell.screens
         WallpaperLayer {}
-    }
-
-    // The framer (PanelImages.frame(): which part of the banner, avatar or phone picture
-    // shows). Built only while a picture is being framed, on the monitor it was opened for.
-    Variants {
-        model: Quickshell.screens
-
-        delegate: LazyLoader {
-            id: framerLoader
-            required property var modelData
-            active: PanelImages.framing !== ""
-                && (PanelImages.framingScreen === "" || framerLoader.modelData.name === PanelImages.framingScreen)
-            FramerWindow { modelData: framerLoader.modelData }
-        }
     }
 
     // (The old wallpaper picker board is gone: the Wallpapers are a screen of the
@@ -196,10 +180,6 @@ ShellRoot {
     // header comment for the exact hyprland.lua binds to add.
     OSDPopup {}
 
-    // "● REC" in the top-right corner while the screen is being recorded
-    // (RecordingIndicator.qml); click it to stop.
-    RecordingIndicator {}
-
     // The reload report (ReloadPopup.qml): "Shell reloaded" after a
     // successful reload, and a card with Quickshell's error text when a
     // reload fails (a QML syntax error, a bad import...). It replaces
@@ -250,18 +230,6 @@ ShellRoot {
     NotificationPopup {
         source: notificationState
     }
-
-    // Low-battery warnings (20 / 15 / 10 / 5 %), sent as notifications through the
-    // daemon above. Idle on a desktop with no battery. Settings > General > Time & alerts.
-    BatteryAlertService {}
-
-    // The idle times (lock, screen off, sleep), written for hypridle. A singleton only
-    // exists once something reads it, and this one has to write its file at startup.
-    readonly property bool idleTimesReady: IdleService.ready
-
-    // The app fonts picked in the Settings are put back at start if something changed them,
-    // so this singleton has to exist from the start as well.
-    readonly property bool appFontsReady: AppFontService.ready
 
     // The Quick Panel is the front door of the ONE phone (see QuickPanel.qml's
     // header): Quick, the Apps screen and the Settings live in it, behind one
@@ -438,55 +406,6 @@ ShellRoot {
         }
     }
 
-    // The keybinds panel (modules/sekai/keybinds/KeybindsPanel.qml): a keyboard slab that
-    // shows what every shortcut is on and changes SekaiPop's own. Settings > Hyprland has a
-    // button for it, or bind a key:
-    //   bind = SUPER, F2, exec, qs -c sekaipop ipc call keybinds toggle
-    // (also `show` / `hide`). Built only while it is open, like the cheatsheet.
-    ActivationEntry {
-        id: keybindsEntry
-        name: "keybinds"
-    }
-
-    LazyLoader {
-        active: ComponentActivation.keybindsActive
-
-        KeybindsPanel {
-            id: keybindsSlab
-            quickPanel: panel
-            Component.onCompleted: keybindsEntry.attach(keybindsSlab)
-            Component.onDestruction: keybindsEntry.detach(keybindsSlab)
-        }
-    }
-
-    // Settings > Hyprland > Keybinds asks through the phone, not through `ipc call`.
-    Connections {
-        target: panel
-
-        function onKeybindsOpenRequested(screen) {
-            keybindsEntry.open(screen ? screen : keybindsEntry.focusedScreen())
-        }
-    }
-
-    IpcHandler {
-        target: "keybinds"
-
-        function toggle(): void {
-            console.log("[keybinds] ipc toggle")
-            keybindsEntry.toggle(keybindsEntry.focusedScreen())
-        }
-
-        function show(): void {
-            console.log("[keybinds] ipc show")
-            keybindsEntry.open(keybindsEntry.focusedScreen())
-        }
-
-        function hide(): void {
-            console.log("[keybinds] ipc hide")
-            keybindsEntry.close()
-        }
-    }
-
     // The Palette tool (modules/sekai/palette/PaletteTool.qml): colours from the
     // wallpaper or the playing track's cover, or random harmonies, with favourites,
     // HEX copy and a live preview. Looking never changes the theme; only its
@@ -604,19 +523,9 @@ ShellRoot {
             const every = SettingsService.flag("dock.perMonitor")
             const saved = SettingsService.get("dock.position")
             const pos = (saved === "left" || saved === "right" || saved === "top") ? saved : "bottom"
-            // With one dock, dock.screen (a monitor name, e.g. "HDMI-A-1") picks its monitor;
-            // empty or not connected = the first one.
-            const wantName = SettingsService.get("dock.screen")
-            let only = 0
-            for (let j = 0; j < Quickshell.screens.length; j++) {
-                if (Quickshell.screens[j].name === wantName) {
-                    only = j
-                    break
-                }
-            }
             for (let i = 0; i < Quickshell.screens.length; i++) {
-                if (!every && i !== only)
-                    continue
+                if (i > 0 && !every)
+                    break
                 list.push({ screen: Quickshell.screens[i], position: pos, perMonitor: every,
                             afterBar: i < bars.instances.length ? bars.instances[i] : null })
             }
@@ -626,64 +535,6 @@ ShellRoot {
             notificationSource: notificationState
             launcher: panel
             overviewBoard: overview
-        }
-    }
-
-    // The bar's own IPC (one handler for every bar, like the dock's below).
-    //   qs -c sekaipop ipc call bar toggle | show | hide   (Settings -> Bar -> Show bar)
-    //                                  | peek               (an auto-hiding bar comes out for 2 s)
-    //                                  | hidemode off|auto  (Settings -> Bar -> Auto-hide)
-    // `toggle` is the "Toggle bar" action in Settings -> Keys (it ships without a key).
-    IpcHandler {
-        target: "bar"
-
-        function toggle(): void {
-            SettingsService.toggle("bar.visible")
-        }
-
-        function show(): void {
-            SettingsService.set("bar.visible", true)
-        }
-
-        function hide(): void {
-            SettingsService.set("bar.visible", false)
-        }
-
-        function peek(): void {
-            for (const b of bars.instances)
-                b.peek()
-        }
-
-        function hidemode(mode: string): void {
-            if (mode === "off" || mode === "auto")
-                SettingsService.set("bar.hideMode", mode)
-        }
-    }
-
-    // The shell's own pictures (PanelImages.qml, docs/PICTURE-FRAMING.md).
-    //   qs -c sekaipop ipc call pictures pick banner|avatar|phone     open the chooser
-    //                                  | frame banner|avatar|phone    open the framer
-    //                                  | unframe banner|avatar|phone  back to centred
-    //                                  | close                        close the framer (as Cancel)
-    IpcHandler {
-        target: "pictures"
-
-        function pick(kind: string): void {
-            if (kind === "banner" || kind === "avatar" || kind === "phone")
-                PanelImages.pick(kind, "")
-        }
-
-        function frame(kind: string): void {
-            PanelImages.frame(kind, false, "")
-        }
-
-        function close(): void {
-            PanelImages.closeFramer(false)
-        }
-
-        function unframe(kind: string): void {
-            if (kind === "banner" || kind === "avatar" || kind === "phone")
-                PanelImages.setFraming(kind, null)
         }
     }
 
@@ -848,12 +699,12 @@ ShellRoot {
         id: todoGate
         widgetId: "todo"
         unloads: true
-        screenName: DesktopMonitors.homeFor("todo")
+        screenName: EditMode.homeScreen("")
     }
 
     LazyLoader {
         id: todoWidgetLoader
-        active: shellRoot.woke(4) && shellRoot.widgetsAllowed && DesktopMonitors.loaded && ((TodoService.loaded && TodoService.shown && !todoGate.gone) || EditMode.active || shellRoot.todoResetRequested)
+        active: shellRoot.woke(4) && shellRoot.widgetsAllowed && ((TodoService.loaded && TodoService.shown && !todoGate.gone) || EditMode.active || shellRoot.todoResetRequested)
         TodoWidget {}
     }
 
@@ -868,20 +719,6 @@ ShellRoot {
         id: clockWidgetLoader
         active: shellRoot.woke(0) && shellRoot.widgetsAllowed && ((ClockService.loaded && ClockService.shown && !clockGate.gone) || EditMode.active || shellRoot.clockResetRequested)
         ClockWidget {}
-    }
-
-    // The copies of it on the other monitors (services/WidgetClones.qml): a window each, with a
-    // spot of its own. `screens` only changes when a copy is added or removed, so moving one
-    // does not rebuild it.
-    Variants {
-        model: WidgetClones.screens["clock"] ?? []
-
-        delegate: LazyLoader {
-            id: clClockWidget
-            required property string modelData
-            active: shellRoot.woke(0) && shellRoot.widgetsAllowed && ClockService.loaded && ClockService.shown
-            ClockWidget { clone: true; monitor: clClockWidget.modelData }
-        }
     }
 
     FocusGate {
@@ -910,20 +747,6 @@ ShellRoot {
         UserCardWidget {}
     }
 
-    // The copies of it on the other monitors (services/WidgetClones.qml): a window each, with a
-    // spot of its own. `screens` only changes when a copy is added or removed, so moving one
-    // does not rebuild it.
-    Variants {
-        model: WidgetClones.screens["usercard"] ?? []
-
-        delegate: LazyLoader {
-            id: clUserCardWidget
-            required property string modelData
-            active: shellRoot.woke(1) && shellRoot.widgetsAllowed && UserCardService.loaded && UserCardService.shown
-            UserCardWidget { clone: true; monitor: clUserCardWidget.modelData }
-        }
-    }
-
     FocusGate {
         id: weathercardGate
         widgetId: "weathercard"
@@ -935,20 +758,6 @@ ShellRoot {
         id: weatherCardWidgetLoader
         active: shellRoot.woke(2) && shellRoot.widgetsAllowed && ((WeatherCardService.loaded && WeatherCardService.shown && !weathercardGate.gone) || EditMode.active || shellRoot.weatherCardResetRequested)
         WeatherCardWidget {}
-    }
-
-    // The copies of it on the other monitors (services/WidgetClones.qml): a window each, with a
-    // spot of its own. `screens` only changes when a copy is added or removed, so moving one
-    // does not rebuild it.
-    Variants {
-        model: WidgetClones.screens["weathercard"] ?? []
-
-        delegate: LazyLoader {
-            id: clWeatherCardWidget
-            required property string modelData
-            active: shellRoot.woke(2) && shellRoot.widgetsAllowed && WeatherCardService.loaded && WeatherCardService.shown
-            WeatherCardWidget { clone: true; monitor: clWeatherCardWidget.modelData }
-        }
     }
 
     // The Custom Images: one window per picture in ImageService (see ImageWidget.qml), so any
@@ -980,18 +789,18 @@ ShellRoot {
         id: notesGate
         widgetId: "notes"
         unloads: true
-        screenName: DesktopMonitors.homeFor("notes")
+        screenName: EditMode.homeScreen("")
     }
 
     LazyLoader {
         id: notesWidgetLoader
-        active: shellRoot.woke(8) && shellRoot.widgetsAllowed && DesktopMonitors.loaded && NotesService.loaded && NotesService.shown && !notesGate.gone
+        active: shellRoot.woke(8) && shellRoot.widgetsAllowed && NotesService.loaded && NotesService.shown && !notesGate.gone
         StickyNotesWidget { pinnedLayer: false }
     }
 
     LazyLoader {
         id: pinnedNotesLoader
-        active: shellRoot.woke(8) && shellRoot.widgetsAllowed && DesktopMonitors.loaded && NotesService.loaded && NotesService.shown && NotesService.pinnedCount > 0
+        active: shellRoot.woke(8) && shellRoot.widgetsAllowed && NotesService.loaded && NotesService.shown && NotesService.pinnedCount > 0
         StickyNotesWidget { pinnedLayer: true }
     }
 
@@ -1006,20 +815,6 @@ ShellRoot {
         id: calendarCardWidgetLoader
         active: shellRoot.woke(3) && shellRoot.widgetsAllowed && ((CalendarCardService.loaded && CalendarCardService.shown && !calendarcardGate.gone) || EditMode.active || shellRoot.calendarCardResetRequested)
         CalendarCardWidget {}
-    }
-
-    // The copies of it on the other monitors (services/WidgetClones.qml): a window each, with a
-    // spot of its own. `screens` only changes when a copy is added or removed, so moving one
-    // does not rebuild it.
-    Variants {
-        model: WidgetClones.screens["calendarcard"] ?? []
-
-        delegate: LazyLoader {
-            id: clCalendarCardWidget
-            required property string modelData
-            active: shellRoot.woke(3) && shellRoot.widgetsAllowed && CalendarCardService.loaded && CalendarCardService.shown
-            CalendarCardWidget { clone: true; monitor: clCalendarCardWidget.modelData }
-        }
     }
 
     // The Palette card (modules/sekai/desktopWidgets/PaletteWidget.qml): the same colours
@@ -1037,20 +832,6 @@ ShellRoot {
         PaletteWidget {}
     }
 
-    // The copies of it on the other monitors (services/WidgetClones.qml): a window each, with a
-    // spot of its own. `screens` only changes when a copy is added or removed, so moving one
-    // does not rebuild it.
-    Variants {
-        model: WidgetClones.screens["palettecard"] ?? []
-
-        delegate: LazyLoader {
-            id: clPaletteWidget
-            required property string modelData
-            active: shellRoot.woke(5) && shellRoot.widgetsAllowed && PaletteService.loaded && PaletteService.shown
-            PaletteWidget { clone: true; monitor: clPaletteWidget.modelData }
-        }
-    }
-
     // The lyrics (modules/sekai/desktopWidgets/LyricsWidget.qml): the words of the song that is
     // playing, sung along on the desktop with no card behind them. Off until you add it.
     FocusGate {
@@ -1064,59 +845,6 @@ ShellRoot {
         id: lyricsWidgetLoader
         active: shellRoot.woke(6) && shellRoot.widgetsAllowed && ((LyricsService.loaded && LyricsService.shown && !lyricsGate.gone) || EditMode.active || shellRoot.lyricsResetRequested)
         LyricsWidget {}
-    }
-
-    // The copies of it on the other monitors (services/WidgetClones.qml): a window each, with a
-    // spot of its own. `screens` only changes when a copy is added or removed, so moving one
-    // does not rebuild it.
-    Variants {
-        model: WidgetClones.screens["lyrics"] ?? []
-
-        delegate: LazyLoader {
-            id: clLyricsWidget
-            required property string modelData
-            active: shellRoot.woke(6) && shellRoot.widgetsAllowed && LyricsService.loaded && LyricsService.shown
-            LyricsWidget { clone: true; monitor: clLyricsWidget.modelData }
-        }
-    }
-
-    // The desktop widget plugins (services/PluginService.qml, docs/PLUGINS.md): one window per
-    // plugin found, built like the cards above, and its copies on the other monitors. `ids`
-    // only changes when a plugin comes or goes, so nothing is rebuilt by a rescan that finds
-    // the same ones.
-    Variants {
-        model: PluginService.ids
-
-        delegate: Scope {
-            id: plg
-            required property string modelData
-            readonly property var st: PluginService.stateFor(plg.modelData)
-            readonly property string wid: "plugin:" + plg.modelData
-            readonly property bool ready: !!plg.st && plg.st.loaded
-
-            FocusGate {
-                id: pluginGate
-                widgetId: plg.wid
-                unloads: true
-                screenName: EditMode.homeScreen(plg.st ? plg.st.screenName : "")
-            }
-
-            LazyLoader {
-                active: shellRoot.woke(10) && shellRoot.widgetsAllowed && plg.ready && ((plg.st.shown && !pluginGate.gone) || EditMode.active)
-                PluginWidgetHost { pluginId: plg.modelData }
-            }
-
-            Variants {
-                model: WidgetClones.screens[plg.wid] ?? []
-
-                delegate: LazyLoader {
-                    id: clPluginWidget
-                    required property string modelData
-                    active: shellRoot.woke(10) && shellRoot.widgetsAllowed && plg.ready && plg.st.shown
-                    PluginWidgetHost { pluginId: plg.modelData; clone: true; monitor: clPluginWidget.modelData }
-                }
-            }
-        }
     }
 
     // The lyrics source picker (modules/sekai/desktopWidgets/LyricsSources.qml): built only while open.
@@ -1153,7 +881,6 @@ ShellRoot {
         function resetPosition(): void {
             shellRoot.clockResetRequested = true
             if (clockWidgetLoader.item) clockWidgetLoader.item.resetPosition()
-            WidgetClones.clearAll("clock")
             shellRoot.clockResetRequested = false
         }
     }
@@ -1195,7 +922,6 @@ ShellRoot {
         function resetPosition(): void {
             shellRoot.userCardResetRequested = true
             if (userCardWidgetLoader.item) userCardWidgetLoader.item.resetPosition()
-            WidgetClones.clearAll("usercard")
             shellRoot.userCardResetRequested = false
         }
     }
@@ -1212,7 +938,6 @@ ShellRoot {
         function resetPosition(): void {
             shellRoot.weatherCardResetRequested = true
             if (weatherCardWidgetLoader.item) weatherCardWidgetLoader.item.resetPosition()
-            WidgetClones.clearAll("weathercard")
             shellRoot.weatherCardResetRequested = false
         }
     }
@@ -1246,7 +971,7 @@ ShellRoot {
         function create(): void { NotesService.add("") }
         // Every note back into a tidy cascade (text, colour, size and pins are kept).
         function arrange(): void {
-            const s = Quickshell.screens.find(x => x.name === DesktopMonitors.homeFor("notes")) ?? Quickshell.screens[0]
+            const s = Quickshell.screens.find(x => x.name === EditMode.homeScreen("")) ?? Quickshell.screens[0]
             if (!s) return
             const k = ShellScale.forScreen(s)
             NotesService.arrange(s.width / k, s.height / k)
@@ -1258,6 +983,7 @@ ShellRoot {
         function toggle(): void { CalendarCardService.setShown(!CalendarCardService.shown) }
         function show(): void { CalendarCardService.setShown(true) }
         function hide(): void { CalendarCardService.setShown(false) }
+        function reload(): void { CalendarCardService.reload() }
         // The card's size: 2x2 (the clock / user card / weather card footprint) or full.
         function size(mode: string): void { CalendarCardService.setSize(mode) }
         function toggleSize(): void { CalendarCardService.toggleSize() }
@@ -1269,7 +995,6 @@ ShellRoot {
         function resetPosition(): void {
             shellRoot.calendarCardResetRequested = true
             if (calendarCardWidgetLoader.item) calendarCardWidgetLoader.item.resetPosition()
-            WidgetClones.clearAll("calendarcard")
             shellRoot.calendarCardResetRequested = false
         }
     }
@@ -1287,7 +1012,6 @@ ShellRoot {
         function resetPosition(): void {
             shellRoot.paletteCardResetRequested = true
             if (paletteCardWidgetLoader.item) paletteCardWidgetLoader.item.resetPosition()
-            WidgetClones.clearAll("palettecard")
             shellRoot.paletteCardResetRequested = false
         }
     }
@@ -1307,15 +1031,9 @@ ShellRoot {
         // Look for the lyrics of what is playing again (skips the cache and the "nobody has
         // them" memory): after a wrong match, or once the network is back.
         function refresh(): void { LyricsService.refresh() }
-        // Word-by-word timing, like karaoke, where a source has it (on by default); `off`
-        // lights the whole line when it starts and jumps to the next one, no word hops.
+        // Word-by-word timing, like karaoke, where a source has it (on by default); `off` keeps
+        // the words of a line spread by their syllables.
         function words(on: bool): void { LyricsService.setWords(on) }
-        // Same switch as `words`, kept so an older keybind still works: `lineMode on` is
-        // Word by word off (the whole line lights at once), `lineMode off` is word by word.
-        function lineMode(on: bool): void { LyricsService.setWords(!on) }
-        // Show nothing in the middle for "no synced lyrics" and "instrumental" songs; the title
-        // under the card stays (`off`: the messages again).
-        function hideNotes(on: bool): void { LyricsService.setHideNotes(on) }
         // Where lyrics come from: `auto` takes the best provider for each song (word by word over
         // synced, Boidu first); or a provider's name (boidu, lyricsplus, lrclib, youtubemusic,
         // simpmusic, netease, qq, kugou; "neteasecloudmusic", "qqmusic" and the like work too) to use that one
@@ -1331,7 +1049,6 @@ ShellRoot {
         function resetPosition(): void {
             shellRoot.lyricsResetRequested = true
             if (lyricsWidgetLoader.item) lyricsWidgetLoader.item.resetPosition()
-            WidgetClones.clearAll("lyrics")
             shellRoot.lyricsResetRequested = false
         }
     }
@@ -1348,8 +1065,6 @@ ShellRoot {
     //   qs -c sekaipop ipc call desktopedit toggle   (or: open / close)
     DesktopMenu {}
     EditTray {}
-    // A widget pulled up off the shelf follows the pointer in a window of its own.
-    EditDragGhost {}
 
     // Game Mode takes the widgets away, so Edit Desktop (which is about them)
     // cannot stay open: it is closed as Game Mode comes on, and EditMode.open

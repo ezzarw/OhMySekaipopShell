@@ -43,13 +43,11 @@ import "../../common/functions/PaletteMath.js" as PM
 PanelWindow {
     id: win
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(screen)
-
     function resetPosition(): void {
-        win.clearSpot();
+        PaletteService.posX = -1;
+        PaletteService.posY = -1;
         win.place(true);
-        win.saveSpot(card.x, card.y);
+        PaletteService.setPosition(card.x, card.y, win.screen ? win.screen.name : "", win.uiScale);
     }
 
     // Which monitor it lives on, by name (`hyprctl monitors`), e.g. "DP-1".
@@ -57,43 +55,8 @@ PanelWindow {
     // or the first screen if it has never been moved.
     property string monitor: ""
 
-    // A copy on another monitor (WidgetClones.qml): the same widget, with a spot of its own. The main
-    // copy keeps its spot in the service as before.
-    property bool clone: false
-
-    readonly property var cloneSpot: win.clone ? WidgetClones.spot("palettecard", win.wantedScreen) : null
-    readonly property bool spotReady: win.clone ? (WidgetClones.loaded && win.cloneSpot !== null) : PaletteService.loaded
-    readonly property real spotX: win.clone ? (win.cloneSpot ? win.cloneSpot.x : -1) : PaletteService.posX
-    readonly property real spotY: win.clone ? (win.cloneSpot ? win.cloneSpot.y : -1) : PaletteService.posY
-    readonly property real spotScale: win.clone ? (win.cloneSpot ? win.cloneSpot.scale : 0) : PaletteService.posScale
-
-    function saveSpot(x, y): void {
-        if (win.clone)
-            WidgetClones.setSpot("palettecard", win.wantedScreen, x, y, win.uiScale)
-        else
-            PaletteService.setPosition(x, y, win.screen ? win.screen.name : "", win.uiScale)
-    }
-
-    function clearSpot(): void {
-        if (win.clone) {
-            WidgetClones.clearSpot("palettecard", win.wantedScreen)
-        } else {
-            PaletteService.posX = -1
-            PaletteService.posY = -1
-        }
-    }
-
-    function fixSpotScale(): void {
-        if (win.clone) {
-            WidgetClones.setSpot("palettecard", win.wantedScreen, win.spotX, win.spotY, win.uiScale)
-        } else {
-            PaletteService.posScale = win.uiScale
-            PaletteService.persist()
-        }
-    }
-
     readonly property string wantedScreen: win.monitor !== "" ? win.monitor : PaletteService.screenName
-    screen: Quickshell.screens.find(s => s.name === win.wantedScreen) ?? DesktopMonitors.fallbackScreen
+    screen: Quickshell.screens.find(s => s.name === win.wantedScreen) ?? Quickshell.screens[0]
 
     // This monitor's scale (scale.json / services/ShellScale.qml). The card is drawn in
     // design pixels inside a ScaleHost, so `roomW` x `roomH` is the screen as the card sees
@@ -197,7 +160,7 @@ PanelWindow {
     WlrLayershell.namespace: "sekaipop-palettecard"
     // Not while editing: the shelf keeps the keyboard then (Esc), and a click on a card must
     // not take it away. The exception is this card while it is selected for editing.
-    WlrLayershell.keyboardFocus: (EditMode.active && EditMode.editTarget !== "palettecard") || !keys.wanted
+    WlrLayershell.keyboardFocus: (EditMode.active && EditMode.editTarget !== "palettecard")
         ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
@@ -292,16 +255,16 @@ PanelWindow {
         // smaller than the card (the clamp below would put it at 0, 0).
         if (!force && (!PaletteService.loaded || win.roomW < card.width || win.roomH < card.height))
             return
-        let x = win.spotX
-        let y = win.spotY
+        let x = PaletteService.posX
+        let y = PaletteService.posY
         if (x < 0 || y < 0) {
             // The first spot: low on the right, above the dock.
             x = win.roomW - card.width - 48
             y = win.roomH - card.height - 120
-        } else if (win.spotScale > 0 && win.uiScale > 0) {
+        } else if (PaletteService.posScale > 0 && win.uiScale > 0) {
             // Saved at another shell scale: same spot on the screen, not the same design
             // pixels (the card keeps its top-left corner).
-            const k = win.spotScale / win.uiScale
+            const k = PaletteService.posScale / win.uiScale
             x *= k
             y *= k
         }
@@ -317,8 +280,10 @@ PanelWindow {
         id: settle
         interval: 300
         onTriggered: {
-            if (win.spotReady && win.spotX >= 0 && win.spotScale <= 0 && !dragArea.drag.active)
-                win.fixSpotScale()
+            if (PaletteService.loaded && PaletteService.posX >= 0 && PaletteService.posScale <= 0 && !dragArea.drag.active) {
+                PaletteService.posScale = win.uiScale
+                PaletteService.persist()
+            }
             if (!chrome.dragging && !dragArea.drag.active)
                 win.place(!win.placed && PaletteService.loaded)
         }
@@ -336,13 +301,6 @@ PanelWindow {
     Component.onCompleted: {
         win.reveal = win.want ? 1 : 0
         win.place()
-    }
-
-    // The spot of a copy changed (a drag, a reset): put the card there.
-    Connections {
-        target: WidgetClones
-        enabled: win.clone
-        function onSpotsChanged() { follow.restart() }
     }
 
     Connections {
@@ -405,7 +363,7 @@ PanelWindow {
     // Edit Desktop's shelf shows the card as it really looks: a picture of it, taken every
     // second while the mode is on (EditPreview.qml).
     EditPreview {
-        widgetId: win.clone ? "" : "palettecard"
+        widgetId: "palettecard"
         target: card
         pixelRatio: win.uiScale
     }
@@ -456,10 +414,10 @@ PanelWindow {
                 readonly property bool small: PaletteService.small
                 readonly property int contentW: card.small ? 286 : 396
                 readonly property int contentH: card.small ? 238 : col.implicitHeight
-                readonly property int inset: mt.borderWidth + mt.outerRingWidth + 10
+                readonly property int inset: Theme.borderWidth + Theme.outerRingWidth + 10
 
                 width: card.contentW + card.inset * 2
-                height: card.contentH + card.inset * 2 + mt.shadowOffset
+                height: card.contentH + card.inset * 2 + Theme.shadowOffset
 
                 scale: Math.max(0, win.reveal) * (win.placed ? 1 : 0)
                 opacity: win.reveal > 0.001 ? 1 : 0
@@ -485,11 +443,11 @@ PanelWindow {
                 // as the bar, the dock, the To-Do card and the clock.
                 Pill {
                     anchors.fill: parent
-                    cornerRadius: mt.radiusOuter
-                    ringWidth: mt.borderWidth + mt.outerRingWidth
-                    ringColorTop: mt.pSurfaceRing
+                    cornerRadius: Theme.radiusOuter
+                    ringWidth: Theme.borderWidth + Theme.outerRingWidth
+                    ringColorTop: Theme.pSurfaceRing
                     ringColorBottom: ringColorTop
-                    fillColor: mt.pSurface
+                    fillColor: Theme.pSurface
                 }
 
                 // Edit Desktop: outline, corner diamonds, a tag and a drag shield
@@ -501,8 +459,8 @@ PanelWindow {
                     roomW: win.roomW
                     roomH: win.roomH
                     screenName: win.screen ? win.screen.name : ""
-                    onMoved: win.saveSpot(card.x, card.y)
-                    onRemoveRequested: EditMode.removeFrom("palettecard", win.screen ? win.screen.name : "")
+                    onMoved: PaletteService.setPosition(card.x, card.y, win.screen ? win.screen.name : "", win.uiScale)
+                    onRemoveRequested: PaletteService.setShown(false)
                 }
 
                 // Left button: drag the card on the normal desktop, unless Lock all is on
@@ -530,7 +488,7 @@ PanelWindow {
                     drag.onActiveChanged: {
                         chrome.ownDrag = drag.active
                         if (!drag.active)
-                            win.saveSpot(card.x, card.y)
+                            PaletteService.setPosition(card.x, card.y, win.screen ? win.screen.name : "", win.uiScale)
                     }
 
                     // A click on the bare card takes the keyboard (for Space).
@@ -573,17 +531,17 @@ PanelWindow {
                                     anchors.verticalCenter: parent.verticalCenter
                                     name: "palette"
                                     size: 24
-                                    color: mt.pInk
+                                    color: Theme.pInk
                                 }
 
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: "Palette"
-                                    color: mt.pInk
-                                    font.family: mt.fontFamily
+                                    color: Theme.pInk
+                                    font.family: Theme.fontFamily
                                     font.pixelSize: card.small ? 18 : 20
                                     font.weight: Font.ExtraBold
-                                    font.styleName: mt.fontStyleBold
+                                    font.styleName: Theme.fontStyleBold
                                 }
                             }
 
@@ -599,9 +557,9 @@ PanelWindow {
                                     width: statusRow.implicitWidth + 18
                                     radius: 13
                                     antialiasing: true
-                                    color: PaletteService.applied ? mt.accentMint : mt.surfaceHover
+                                    color: PaletteService.applied ? Theme.accentMint : Theme.surfaceHover
                                     border.width: 2
-                                    border.color: mt.line
+                                    border.color: Theme.line
 
                                     Behavior on color { ColorAnimation { duration: 200 } }
 
@@ -614,17 +572,17 @@ PanelWindow {
                                             anchors.verticalCenter: parent.verticalCenter
                                             name: PaletteService.applied ? "check_circle" : "visibility"
                                             size: 15
-                                            color: PaletteService.applied ? mt.colBorder : mt.ink
+                                            color: PaletteService.applied ? Theme.colBorder : Theme.ink
                                         }
 
                                         Text {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: PaletteService.applied ? "Applied" : "Preview only"
-                                            color: PaletteService.applied ? mt.colBorder : mt.ink
-                                            font.family: mt.fontFamily
+                                            color: PaletteService.applied ? Theme.colBorder : Theme.ink
+                                            font.family: Theme.fontFamily
                                             font.pixelSize: 11
                                             font.weight: Font.ExtraBold
-                                            font.styleName: mt.fontStyleBold
+                                            font.styleName: Theme.fontStyleBold
                                         }
                                     }
                                 }
@@ -637,9 +595,9 @@ PanelWindow {
                                     height: 28
                                     radius: 14
                                     antialiasing: true
-                                    color: expandMouse.containsMouse ? mt.surfaceTint : mt.surfaceHover
+                                    color: expandMouse.containsMouse ? Theme.surfaceTint : Theme.surfaceHover
                                     border.width: 2
-                                    border.color: mt.line
+                                    border.color: Theme.line
 
                                     Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -647,7 +605,7 @@ PanelWindow {
                                         anchors.centerIn: parent
                                         name: "open_in_full"
                                         size: 15
-                                        color: mt.ink
+                                        color: Theme.ink
                                     }
 
                                     MouseArea {
@@ -687,8 +645,8 @@ PanelWindow {
                             visible: !card.small
                             width: parent.width
                             elide: Text.ElideRight
-                            color: mt.pInkSub
-                            font.family: mt.fontFamily
+                            color: Theme.pInkSub
+                            font.family: Theme.fontFamily
                             font.pixelSize: 11
                             font.weight: Font.Bold
                             text: win.note
@@ -782,8 +740,8 @@ PanelWindow {
 
                             Text {
                                 text: "FAVOURITES" + (PaletteService.favorites.length > 0 ? " (" + PaletteService.favorites.length + ")" : "")
-                                color: mt.pInkSub
-                                font.family: mt.fontFamily
+                                color: Theme.pInkSub
+                                font.family: Theme.fontFamily
                                 font.pixelSize: 10
                                 font.weight: Font.ExtraBold
                                 font.letterSpacing: 0.8
@@ -794,8 +752,8 @@ PanelWindow {
                                 width: parent.width
                                 text: "Press Save to keep a palette here."
                                 wrapMode: Text.WordWrap
-                                color: mt.pInkSub
-                                font.family: mt.fontFamily
+                                color: Theme.pInkSub
+                                font.family: Theme.fontFamily
                                 font.pixelSize: 11
                                 font.weight: Font.Bold
                             }
@@ -815,7 +773,7 @@ PanelWindow {
                                 WheelHandler {
                                     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                                     onWheel: event => {
-                                        const d = mt.wheelPx(event, true)
+                                        const d = Theme.wheelPx(event, true)
                                         favFlick.contentX = Math.max(0, Math.min(Math.max(0, favFlick.contentWidth - favFlick.width), favFlick.contentX - d))
                                     }
                                 }
@@ -845,10 +803,5 @@ PanelWindow {
             }
         }
     }
-    }
-
-    // Asks for the keyboard only under the pointer or while typing (issue #72).
-    KeysOnPoint {
-        id: keys
     }
 }

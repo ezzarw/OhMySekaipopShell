@@ -36,8 +36,7 @@ import qs.modules.common.widgets
 // the old drawer keeps working.
 //
 // To put another widget on the shelf, add it to EditMode.widgetList (and to
-// widgetOn / addWidget / removeWidget there). Nothing changes in this file. Desktop widget
-// plugins join the shelf by themselves (EditMode.shelfList, services/PluginService.qml).
+// widgetOn / addWidget / removeWidget there). Nothing changes in this file.
 //
 // Six tabs, on the left of the shelf: WIDGETS (the slots above), BAR (the
 // bar's style and edge, then its left / center / right arrangement, EditBarLayout.qml),
@@ -50,9 +49,6 @@ import qs.modules.common.widgets
 // toggle` opens Edit Desktop straight on it).
 PanelWindow {
     id: win
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(screen)
 
     screen: Quickshell.screens.find(s => s.name === EditMode.screenName) ?? Quickshell.screens[0]
 
@@ -153,16 +149,6 @@ PanelWindow {
         anchors.fill: parent
         focus: true
         Keys.onEscapePressed: {
-            // A widget being dragged off the shelf: put it back, and nothing else.
-            if (EditMode.dragId !== "") {
-                EditMode.endDrag(false)
-                return
-            }
-            // The Matugen controls are up: back to the theme tiles first.
-            if (win.tab === "theme" && themeBoard.tuning) {
-                themeBoard.tuning = false
-                return
-            }
             if (EditMode.editTarget !== "")
                 EditMode.select("")
             else
@@ -171,7 +157,7 @@ PanelWindow {
     }
 
     function titleOf(id) {
-        for (const w of EditMode.shelfList) {
+        for (const w of EditMode.widgetList) {
             if (w.id === id)
                 return w.title
         }
@@ -184,9 +170,6 @@ PanelWindow {
     // One line of the how-to: a keycap, then what it does.
     component HintRow: Item {
         id: hr
-
-        // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-        readonly property var mt: Theme.of(QsWindow.window)
 
         property string keyText: ""
         property string keyIcon: ""
@@ -201,17 +184,17 @@ PanelWindow {
             cornerRadius: 8
             ringWidth: 3
             shadowDy: 3
-            fillColor: mt.chipFill
+            fillColor: Theme.chipFill
 
             Text {
                 anchors.centerIn: parent
                 visible: hr.keyIcon === ""
                 text: hr.keyText
-                color: mt.chipInk
-                font.family: mt.fontFamily
+                color: Theme.chipInk
+                font.family: Theme.fontFamily
                 font.pixelSize: 11
                 font.weight: Font.ExtraBold
-                font.styleName: mt.fontStyleBold
+                font.styleName: Theme.fontStyleBold
             }
 
             MaterialIcon {
@@ -220,7 +203,7 @@ PanelWindow {
                 name: hr.keyIcon
                 size: 13
                 weight: 700
-                color: mt.chipInk
+                color: Theme.chipInk
             }
         }
 
@@ -228,11 +211,11 @@ PanelWindow {
             x: 44
             anchors.verticalCenter: parent.verticalCenter
             text: hr.label
-            color: mt.pInk
-            font.family: mt.fontFamily
+            color: Theme.pInk
+            font.family: Theme.fontFamily
             font.pixelSize: 12
             font.weight: Font.ExtraBold
-            font.styleName: mt.fontStyleBold
+            font.styleName: Theme.fontStyleBold
         }
     }
 
@@ -240,9 +223,6 @@ PanelWindow {
     // same look as Lock all / Done on the right (ring 4, shadow 4, corner 15).
     component TabKey: Item {
         id: tk
-
-        // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-        readonly property var mt: Theme.of(QsWindow.window)
 
         property string icon: ""
         property string label: ""
@@ -255,8 +235,8 @@ PanelWindow {
 
         Gradient {
             id: tkFill
-            GradientStop { position: 0.0; color: mt.accentMint }
-            GradientStop { position: 1.0; color: mt.accentCyan }
+            GradientStop { position: 0.0; color: Theme.accentMint }
+            GradientStop { position: 1.0; color: Theme.accentCyan }
         }
 
         Pill {
@@ -265,7 +245,7 @@ PanelWindow {
             ringWidth: 7
             shadowDy: 4
             pressed: tkArea.pressed
-            fillColor: tkArea.containsMouse && !tk.on ? mt.pSurfaceHover : mt.pSurface
+            fillColor: tkArea.containsMouse && !tk.on ? Theme.pSurfaceHover : Theme.pSurface
             fillGradient: tk.on ? tkFill : null
 
             Column {
@@ -278,17 +258,17 @@ PanelWindow {
                     name: tk.icon
                     size: 26
                     weight: 600
-                    color: tk.on ? mt.colBorder : mt.pInk
+                    color: tk.on ? Theme.colBorder : Theme.pInk
                 }
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: tk.label
-                    color: tk.on ? mt.colBorder : mt.pInk
-                    font.family: mt.fontFamily
+                    color: tk.on ? Theme.colBorder : Theme.pInk
+                    font.family: Theme.fontFamily
                     font.pixelSize: 12
                     font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
+                    font.styleName: Theme.fontStyleBold
                     font.letterSpacing: 0.8
                 }
             }
@@ -326,11 +306,11 @@ PanelWindow {
             height: 192
             y: parent.height - 14 - tray.height + tray.slide
 
-            cornerRadius: mt.radiusOuter
-            ringWidth: mt.borderWidth + mt.outerRingWidth
-            ringColorTop: mt.pSurfaceRing
+            cornerRadius: Theme.radiusOuter
+            ringWidth: Theme.borderWidth + Theme.outerRingWidth
+            ringColorTop: Theme.pSurfaceRing
             ringColorBottom: ringColorTop
-            fillColor: mt.pSurface
+            fillColor: Theme.pSurface
 
             // ===== left =====
             Column {
@@ -352,9 +332,9 @@ PanelWindow {
                         height: 16
                         radius: 4
                         rotation: 45
-                        color: mt.accentMint
+                        color: Theme.accentMint
                         border.width: 2
-                        border.color: mt.pLine
+                        border.color: Theme.pLine
                         antialiasing: true
                     }
 
@@ -363,45 +343,19 @@ PanelWindow {
                         anchors.leftMargin: 12
                         anchors.verticalCenter: headDiamond.verticalCenter
                         text: "EDIT DESKTOP"
-                        color: mt.pInk
-                        font.family: mt.fontFamily
+                        color: Theme.pInk
+                        font.family: Theme.fontFamily
                         font.pixelSize: 17
                         font.weight: Font.ExtraBold
-                        font.styleName: mt.fontStyleBold
-                    }
-
-                    // Matugen re-running while its controls are up: the shell's busy glyph
-                    // in front of the line below.
-                    MaterialIcon {
-                        id: busyGlyph
-                        visible: win.tab === "theme" && themeBoard.tuning && ThemeService.matugenBusy
-                        y: 25
-                        name: "sync"
-                        size: 13
-                        weight: 700
-                        color: mt.pInk
-                        transformOrigin: Item.Center
-
-                        RotationAnimator on rotation {
-                            running: busyGlyph.visible
-                            loops: Animation.Infinite
-                            from: 0
-                            to: 360
-                            duration: 800
-                        }
+                        font.styleName: Theme.fontStyleBold
                     }
 
                     // What is going on, in a few words.
                     Text {
-                        x: busyGlyph.visible ? 19 : 0
                         y: 25
-                        width: parent.width - x
+                        width: parent.width
                         elide: Text.ElideRight
-                        text: PanelImages.framing !== ""
-                            ? "Framing: pick the part that shows."
-                            : win.tab === "theme" && themeBoard.tuning
-                            ? (ThemeService.matugenBusy ? "Re-colouring from the wallpaper\u2026" : "Tune the wallpaper colours.")
-                            : win.tab === "theme"
+                        text: win.tab === "theme"
                             ? "Pick the colours the shell wears."
                             : win.tab === "presets"
                             ? "Save the whole look, wear it again."
@@ -414,49 +368,37 @@ PanelWindow {
                             : (EditMode.editTarget !== ""
                             ? "Editing " + win.titleOf(EditMode.editTarget) + " \u2014 click the card to let go"
                             : "Pick it, place it, tweak it.")
-                        color: (win.tab === "widgets" && EditMode.editTarget !== "") || (win.tab === "theme" && themeBoard.tuning && ThemeService.matugenBusy)
-                            ? mt.pInk : mt.pInkSub
-                        font.family: mt.fontFamily
+                        color: win.tab === "widgets" && EditMode.editTarget !== "" ? Theme.pInk : Theme.pInkSub
+                        font.family: Theme.fontFamily
                         font.pixelSize: 11
                         font.weight: Font.DemiBold
                     }
                 }
 
                 HintRow {
-                    keyText: PanelImages.framing !== "" ? "" : (win.tab === "bar" ? "" : "L")
-                    keyIcon: PanelImages.framing !== "" ? "open_with" : (win.tab === "bar" ? "open_with" : "")
-                    label: PanelImages.framing !== "" ? "Drag: move the picture"
-                        : win.tab === "bar" ? "Drag: move, or into OFF"
-                        : (win.tab === "theme" && themeBoard.tuning ? "Click: changes it live"
-                        : win.tab === "theme" ? "Click: wear this theme"
+                    keyText: win.tab === "bar" ? "" : "L"
+                    keyIcon: win.tab === "bar" ? "open_with" : ""
+                    label: win.tab === "bar" ? "Drag: move, or into OFF"
+                        : (win.tab === "theme" ? "Click: wear this theme"
                         : (win.tab === "presets" ? "Click: wear this look"
                         : (win.pickTab ? "Click: change it" : "Left click: add / edit")))
                 }
 
                 HintRow {
-                    keyText: PanelImages.framing !== "" ? "" : (win.tab === "bar" ? "L" : (win.tab === "theme" && themeBoard.tuning ? "Esc" : (win.tab === "theme" || win.pickTab ? "" : "R")))
-                    keyIcon: PanelImages.framing !== "" ? "mouse" : (win.tab === "theme" && themeBoard.tuning ? "" : (win.tab === "theme" || win.pickTab ? "mouse" : ""))
-                    label: PanelImages.framing !== "" ? "Wheel: zoom in and out"
-                        : win.tab === "bar" ? "Click: next zone / back on"
-                        : (win.tab === "theme" && themeBoard.tuning ? "Back to the themes"
-                        : win.tab === "theme" ? "Wheel: more themes"
+                    keyText: win.tab === "bar" ? "L" : (win.tab === "theme" || win.pickTab ? "" : "R")
+                    keyIcon: win.tab === "theme" || win.pickTab ? "mouse" : ""
+                    label: win.tab === "bar" ? "Click: next zone / back on"
+                        : (win.tab === "theme" ? "Wheel: more themes"
                         : (win.tab === "presets" ? "Right click twice: delete"
                         : (win.pickTab ? "Hover: see its name" : "Right click: remove")))
                 }
 
-                // THEME: "Matugen: from wallpaper", or, while it is the theme on, how to reach
-                // its controls; in the controls, what the pin does.
                 HintRow {
-                    readonly property bool matugenOn: ThemeService.themeFor(themeBoard.screenName) === "matugen" && ThemeService.matugenInstalled
-                    keyText: PanelImages.framing !== "" ? "Esc" : (win.tab === "bar" ? "R" : (win.tab === "theme" && !themeBoard.tuning && matugenOn ? "L" : ""))
-                    keyIcon: PanelImages.framing !== "" ? "" : win.tab === "bar" ? ""
-                        : (win.tab === "theme" ? (themeBoard.tuning ? "push_pin" : (matugenOn ? "" : "wallpaper"))
-                        : (win.tab === "presets" ? "sync" : (win.pickTab ? "check" : "open_with")))
-                    label: PanelImages.framing !== "" ? "Esc: cancel, as it was"
-                        : win.tab === "bar" ? "Right click: remove"
-                        : (win.tab === "theme" && themeBoard.tuning ? "Pin: keep an accent"
-                        : win.tab === "theme" && matugenOn ? "Matugen again: tune it"
-                        : win.tab === "theme" ? "Matugen: from wallpaper"
+                    keyText: win.tab === "bar" ? "R" : ""
+                    keyIcon: win.tab === "bar" ? ""
+                        : (win.tab === "theme" ? "wallpaper" : (win.tab === "presets" ? "sync" : (win.pickTab ? "check" : "open_with")))
+                    label: win.tab === "bar" ? "Right click: remove"
+                        : (win.tab === "theme" ? "Matugen: from wallpaper"
                         : (win.tab === "presets" ? "Hover: save over it" : (win.pickTab ? "Applies at once" : "Drag: move")))
                 }
             }
@@ -468,7 +410,7 @@ PanelWindow {
                 width: 2
                 height: 132
                 radius: 1
-                color: mt.pSurfaceDivider
+                color: Theme.pSurfaceDivider
             }
 
             // ===== right: Lock all and Done =====
@@ -490,8 +432,8 @@ PanelWindow {
 
                     Gradient {
                         id: lockFill
-                        GradientStop { position: 0.0; color: mt.accentMint }
-                        GradientStop { position: 1.0; color: mt.accentCyan }
+                        GradientStop { position: 0.0; color: Theme.accentMint }
+                        GradientStop { position: 1.0; color: Theme.accentCyan }
                     }
 
                     Pill {
@@ -501,7 +443,7 @@ PanelWindow {
                         shadowDx: 0
                         shadowDy: 4
                         pressed: lockArea.pressed
-                        fillColor: lockArea.containsMouse ? mt.pSurfaceHover : mt.pSurface
+                        fillColor: lockArea.containsMouse ? Theme.pSurfaceHover : Theme.pSurface
                         fillGradient: EditMode.widgetsLocked ? lockFill : null
 
                         MaterialIcon {
@@ -510,7 +452,7 @@ PanelWindow {
                             name: EditMode.widgetsLocked ? "lock" : "lock_open"
                             size: 22
                             weight: 600
-                            color: EditMode.widgetsLocked ? mt.colBorder : mt.pInk
+                            color: EditMode.widgetsLocked ? Theme.colBorder : Theme.pInk
                         }
 
                         Column {
@@ -520,18 +462,18 @@ PanelWindow {
 
                             Text {
                                 text: "LOCK ALL"
-                                color: EditMode.widgetsLocked ? mt.colBorder : mt.pInk
-                                font.family: mt.fontFamily
+                                color: EditMode.widgetsLocked ? Theme.colBorder : Theme.pInk
+                                font.family: Theme.fontFamily
                                 font.pixelSize: 13
                                 font.weight: Font.ExtraBold
-                                font.styleName: mt.fontStyleBold
+                                font.styleName: Theme.fontStyleBold
                                 font.letterSpacing: 0.8
                             }
 
                             Text {
                                 text: EditMode.widgetsLocked ? "stay put after Done" : "free on the desktop"
-                                color: EditMode.widgetsLocked ? mt.colBorder : mt.pInkSub
-                                font.family: mt.fontFamily
+                                color: EditMode.widgetsLocked ? Theme.colBorder : Theme.pInkSub
+                                font.family: Theme.fontFamily
                                 font.pixelSize: 10
                                 font.weight: Font.DemiBold
                             }
@@ -561,8 +503,8 @@ PanelWindow {
                         shadowDy: 4
                         pressed: doneArea.pressed
                         fillGradient: Gradient {
-                            GradientStop { position: 0.0; color: mt.accentMint }
-                            GradientStop { position: 1.0; color: mt.accentCyan }
+                            GradientStop { position: 0.0; color: Theme.accentMint }
+                            GradientStop { position: 1.0; color: Theme.accentCyan }
                         }
 
                         Row {
@@ -574,17 +516,17 @@ PanelWindow {
                                 name: "check"
                                 size: 22
                                 weight: 700
-                                color: mt.colBorder
+                                color: Theme.colBorder
                             }
 
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "DONE"
-                                color: mt.colBorder
-                                font.family: mt.fontFamily
+                                color: Theme.colBorder
+                                font.family: Theme.fontFamily
                                 font.pixelSize: 17
                                 font.weight: Font.ExtraBold
-                                font.styleName: mt.fontStyleBold
+                                font.styleName: Theme.fontStyleBold
                                 font.letterSpacing: 1
                             }
                         }
@@ -609,7 +551,7 @@ PanelWindow {
                 width: 2
                 height: 132
                 radius: 1
-                color: mt.pSurfaceDivider
+                color: Theme.pSurfaceDivider
             }
 
             // ===== the tabs =====
@@ -723,7 +665,6 @@ PanelWindow {
 
             // ===== the theme tab =====
             EditThemeBoard {
-                id: themeBoard
                 visible: win.tab === "theme"
                 anchors.left: tabs.right
                 anchors.leftMargin: 14
@@ -731,9 +672,6 @@ PanelWindow {
                 anchors.rightMargin: 14
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
-
-                // The Matugen controls' hex field took the keyboard; give it back.
-                onFinished: escKeys.forceActiveFocus()
             }
 
             // ===== the presets tab =====
@@ -785,7 +723,7 @@ PanelWindow {
                         const hi = Math.max(0, shelf.contentWidth - shelf.width)
                         if (hi <= 0)
                             return
-                        const raw = mt.wheelPx(event, true)
+                        const raw = Theme.wheelPx(event, true)
                         shelf.cancelFlick()
                         shelf.contentX = Math.max(0, Math.min(hi, shelf.contentX - raw))
                     }
@@ -798,7 +736,7 @@ PanelWindow {
                     spacing: 32
 
                     Repeater {
-                        model: EditMode.shelfList
+                        model: EditMode.widgetList
 
                         EditTraySlot {
                             required property var modelData
@@ -825,7 +763,7 @@ PanelWindow {
                 width: Math.max(36, shelf.width * shelf.width / span)
                 x: shelf.x + (shelf.width - width) * (shelf.contentWidth > shelf.width
                     ? shelf.contentX / (shelf.contentWidth - shelf.width) : 0)
-                color: mt.pInkSub
+                color: Theme.pInkSub
                 opacity: 0.55
             }
         }

@@ -30,8 +30,6 @@ Item {
     // The shared LockContext.
     required property var context
 
-    readonly property bool use24h: SettingsService.flag("time.use24h")
-
     // Flip to true for a soft blurred wallpaper instead of the crisp one
     // (the shell's own windows are never visible behind the lock, so the
     // blur is purely a look — it costs a little GPU, which is why the
@@ -278,12 +276,6 @@ Item {
         target: root.context
         function onFocusRequested() {
             root.forceActiveFocus()
-        }
-        function onResumed() {
-            // Re-read wall time now; a minute timer can retain its pre-sleep delay.
-            // Re-enabling also schedules the next normal minute boundary.
-            clock.enabled = false
-            clock.enabled = true
         }
         function onFailureCountChanged() {
             shakeAnim.restart()
@@ -624,7 +616,7 @@ Item {
             OutlinedText {
                 id: bigClock
                 y: dateBand.height + root.px(2)
-                text: Qt.formatDateTime(clock.date, root.use24h ? "HH:mm" : "hh:mm AP").split(" ")[0]
+                text: Qt.formatDateTime(clock.date, "hh:mm")
                 pixelSize: root.px(236)
                 outline: root.px(7)
             }
@@ -648,7 +640,6 @@ Item {
 
             // AM / PM, as the mint tag the gacha screen uses for "Group Event Exclusive".
             Rectangle {
-                visible: !root.use24h
                 x: bigClock.width + root.px(10)
                 y: bigClock.y + bigClock.height * 0.56
                 width: ampm.implicitWidth + root.px(44)
@@ -714,11 +705,9 @@ Item {
 
         // ===== bottom left =====
         Rectangle {
-            x: root.px(64)
-            // Stack above the controls when the two rows would overlap.
-            y: x + width + root.px(24) > controls.x
-               ? controls.y - height - root.px(20)
-               : parent.height - height - root.px(56)
+            x: titleBlock.x
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: root.px(56)
             height: root.px(58)
             width: lockedRow.implicitWidth + root.px(48)
             radius: height / 2
@@ -739,7 +728,7 @@ Item {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "Locked since " + Qt.formatDateTime(LockState.lockedAt, root.use24h ? "HH:mm" : "h:mm AP")
+                    text: "Locked since " + Qt.formatDateTime(LockState.lockedAt, "h:mm AP")
                     color: "white"
                     font.family: Theme.fontFamily
                     font.pixelSize: root.px(24)
@@ -802,43 +791,13 @@ Item {
 
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        // Leaves the same room on both sides for the layout tag, so the
-                        // text stays centred.
-                        width: parent.width - 2 * (layoutTag.visible ? layoutTag.width + root.px(28) : root.px(24))
                         y: root.px(12)
-                        height: Math.max(0, well.y - y - root.px(6))
-                        verticalAlignment: Text.AlignVCenter
-                        elide: Text.ElideRight
-                        horizontalAlignment: Text.AlignHCenter
-                        text: root.context.fprintListening ? root.context.fprintMessage
-                              : (root.context.unlockInProgress ? "Checking…" : "Password")
-                        color: root.context.fprintMessageIsError ? LockPalette.pink : LockPalette.cBorder
+                        text: root.context.unlockInProgress ? "Checking…" : "Password"
+                        color: LockPalette.cBorder
                         font.family: Theme.fontFamily
                         font.pixelSize: root.px(34)
-                        fontSizeMode: Text.HorizontalFit
-                        minimumPixelSize: root.px(22)
                         font.weight: Font.ExtraBold
                         font.styleName: Theme.fontStyleBold
-                    }
-
-                    // The keyboard layout, a tag on the corner like the Unlock pill's "Enter".
-                    LockLayoutTag {
-                        id: layoutTag
-                        overlay: root
-                        panelColor: LockPalette.paper
-                        inkColor: LockPalette.cBorder
-                        accentColor: LockPalette.mint
-                        shadowColor: LockPalette.shadow
-                        shadowDy: root.px(6)
-                        panelRadius: root.px(26)
-                        x: parent.width - width - root.px(14)
-                        y: root.px(8)
-                        fillColor: LockPalette.mint
-                        textColor: LockPalette.cBorder
-                        fontPixelSize: root.px(18)
-                        tagHeight: root.px(30)
-                        sidePadding: root.px(26)
-                        onActivated: root.forceActiveFocus()
                     }
 
                     // The dark well: the typed dots sit in here.
@@ -980,7 +939,6 @@ Item {
                     color: LockPalette.mint
 
                     Text {
-                        id: unlockLabel
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.horizontalCenterOffset: root.px(30)
                         y: root.px(12)
@@ -1001,32 +959,13 @@ Item {
                         radius: height / 2
                         color: LockPalette.well
 
-                        Row {
+                        MaterialIcon {
                             anchors.centerIn: parent
                             visible: !root.context.unlockInProgress
-                            spacing: root.px(10)
-
-                            // Shown alongside the arrow after PAM reports a fingerprint prompt.
-                            MaterialIcon {
-                                anchors.verticalCenter: parent.verticalCenter
-                                visible: root.context.fprintListening
-                                name: "fingerprint"
-                                size: root.px(26)
-                                weight: 600
-                                color: root.failed ? LockPalette.pink : LockPalette.mint
-
-                                Behavior on color {
-                                    ColorAnimation { duration: 120 }
-                                }
-                            }
-
-                            MaterialIcon {
-                                anchors.verticalCenter: parent.verticalCenter
-                                name: "arrow_forward"
-                                size: root.px(28)
-                                weight: 600
-                                color: LockPalette.mint
-                            }
+                            name: "arrow_forward"
+                            size: root.px(28)
+                            weight: 600
+                            color: LockPalette.mint
                         }
 
                         MaterialIcon {
@@ -1049,11 +988,10 @@ Item {
                     }
                 }
 
-                // Align the shortcut text to Unlock's baseline, with an optical adjustment.
+                // The little pink tag on the corner, like "Once daily".
                 Rectangle {
-                    x: root.px(32)
-                    y: unlockLabel.parent.y + unlockLabel.y + unlockLabel.baselineOffset
-                       - hint.y - hint.baselineOffset - root.px(8)
+                    x: root.px(14)
+                    y: root.px(8)
                     width: hint.implicitWidth + root.px(26)
                     height: root.px(30)
                     radius: height / 2

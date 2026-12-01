@@ -186,13 +186,18 @@ Singleton {
         root.loaded = true
     }
 
-    // Runs once, at startup.
+    // Runs once, at startup, or when reloaded.
     Process {
+        id: loader
         running: true
         command: ["sh", root.script, "load"]
         stdout: StdioCollector {
             onStreamFinished: root.restore(text)
         }
+    }
+
+    function reload() {
+        loader.exec(["sh", root.script, "load"])
     }
 
     function persist() {

@@ -111,17 +111,17 @@ DockCard {
         corner: "tr"
         spacing: 18
         maxRadius: 2.6
-        dotColor: Qt.rgba(mt.ink.r, mt.ink.g, mt.ink.b, 0.07)
+        dotColor: Qt.rgba(Theme.ink.r, Theme.ink.g, Theme.ink.b, 0.07)
     }
 
     Rectangle {
         anchors.fill: parent
         anchors.margins: root.ringWidth + 4
         visible: cardDrop.containsDrag
-        radius: mt.radiusOuter - 4
+        radius: Theme.radiusOuter - 4
         color: "transparent"
         border.width: 3
-        border.color: mt.accentCyan
+        border.color: Theme.accentCyan
         z: 5
     }
 
@@ -142,19 +142,19 @@ DockCard {
                 height: 13
                 radius: 4
                 rotation: 45
-                color: mt.accentMint
+                color: Theme.accentMint
                 border.width: 2
-                border.color: mt.line
+                border.color: Theme.line
             }
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Shelf"
-                color: mt.ink
-                font.family: mt.fontFamily
+                color: Theme.ink
+                font.family: Theme.fontFamily
                 font.pixelSize: 17
                 font.weight: Font.ExtraBold
-                font.styleName: mt.fontStyleBold
+                font.styleName: Theme.fontStyleBold
             }
         }
 
@@ -225,8 +225,8 @@ DockCard {
         width: root.listW
         wrapMode: Text.WordWrap
         text: "Drop files or text on the Shelf key, or press Paste."
-        color: mt.inkSub
-        font.family: mt.fontFamily
+        color: Theme.inkSub
+        font.family: Theme.fontFamily
         font.pixelSize: 14
         font.weight: Font.Bold
     }
@@ -245,8 +245,8 @@ DockCard {
             elide: Text.ElideMiddle
             maximumLineCount: 1
             text: root.hoverItem ? root.hoverItem.name : (root.hint !== "" ? root.hint : "Pick one to open it")
-            color: (root.hoverItem || root.hint !== "") ? mt.ink : mt.inkSub
-            font.family: mt.fontFamily
+            color: (root.hoverItem || root.hint !== "") ? Theme.ink : Theme.inkSub
+            font.family: Theme.fontFamily
             font.pixelSize: 14
             font.weight: Font.Bold
         }
@@ -257,8 +257,8 @@ DockCard {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             text: (shelves.currentIndex + 1) + " / " + root.shelfCount
-            color: mt.inkSub
-            font.family: mt.fontFamily
+            color: Theme.inkSub
+            font.family: Theme.fontFamily
             font.pixelSize: 12
             font.weight: Font.Bold
         }
@@ -317,7 +317,7 @@ DockCard {
                         readonly property string kind: row.modelData.kind
                         readonly property bool isFile: row.it.kind === "file"
                         readonly property int seed: row.modelData.seed
-                        readonly property color tint: mt.attributeColors[Math.floor(row.seed / 4) % mt.attributeColors.length]
+                        readonly property color tint: Theme.attributeColors[Math.floor(row.seed / 4) % Theme.attributeColors.length]
                         readonly property bool lifted: rowHover.hovered
                         // a thin tall thing has its buttons in a column; a wide one in a row along its foot
                         readonly property bool rowButtons: SM.specOf(row.kind).buttons === "row"
@@ -449,9 +449,9 @@ DockCard {
                                         width: row.btnS
                                         height: row.btnS
                                         radius: row.rowButtons ? 6 : 7
-                                        color: mt.surface
+                                        color: Theme.surface
                                         border.width: 2
-                                        border.color: ma.containsMouse ? (btn.modelData === "x" ? "#e0575b" : mt.accentMint) : mt.line
+                                        border.color: ma.containsMouse ? (btn.modelData === "x" ? "#e0575b" : Theme.accentMint) : Theme.line
                                         antialiasing: true
 
                                         MaterialIcon {
@@ -498,14 +498,14 @@ DockCard {
                 readonly property real fullW: root.listW + 16
 
                 width: ledge.fullW * ledge.grow
-                height: root.plankH + mt.shadowOffset
+                height: root.plankH + Theme.shadowOffset
                 x: root.vpMargin - 8 + (ledge.fullW - ledge.width) / 2
                 y: root.areaH + 8
 
                 Gradient {
                     id: plankFill
-                    GradientStop { position: 0.0; color: mt.accentMint }
-                    GradientStop { position: 1.0; color: mt.accentCyan }
+                    GradientStop { position: 0.0; color: Theme.accentMint }
+                    GradientStop { position: 1.0; color: Theme.accentCyan }
                 }
 
                 // The brackets: diamonds, half hidden behind the plank, so what shows is a triangle.
@@ -521,19 +521,19 @@ DockCard {
                         height: 12
                         radius: 3
                         rotation: 45
-                        color: mt.surface
+                        color: Theme.surface
                         border.width: 2
-                        border.color: mt.line
+                        border.color: Theme.line
                         antialiasing: true
                     }
                 }
 
                 Rectangle {
-                    y: mt.shadowOffset
+                    y: Theme.shadowOffset
                     width: ledge.width
                     height: root.plankH
                     radius: 7
-                    color: mt.lineShadow
+                    color: Theme.lineShadow
                     antialiasing: true
                 }
 
@@ -542,8 +542,8 @@ DockCard {
                     width: ledge.width
                     height: root.plankH
                     radius: 7
-                    border.width: mt.borderWidth
-                    border.color: mt.line
+                    border.width: Theme.borderWidth
+                    border.color: Theme.line
                     gradient: plankFill
                     antialiasing: true
 
@@ -571,9 +571,9 @@ DockCard {
                             height: 6
                             radius: 1.5
                             rotation: 45
-                            color: mt.surface
+                            color: Theme.surface
                             border.width: 1.5
-                            border.color: mt.line
+                            border.color: Theme.line
                             antialiasing: true
                         }
                     }
@@ -611,7 +611,7 @@ DockCard {
         WheelHandler {
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
             onWheel: event => {
-                const d = mt.wheelPx(event, false)
+                const d = Theme.wheelPx(event, false)
                 if (d === 0 || wheelHost.cooling)
                     return
                 wheelHost.acc += d

@@ -61,11 +61,11 @@ SekaiPopup {
             elide: Text.ElideRight
             text: keys.hint !== "" ? keys.hint : "Utility keys"
             opacity: keys.hint !== "" ? 1 : 0.55
-            color: mt.ink
-            font.family: mt.fontFamily
+            color: Theme.ink
+            font.family: Theme.fontFamily
             font.pixelSize: 12
             font.weight: Font.ExtraBold
-            font.styleName: mt.fontStyleBold
+            font.styleName: Theme.fontStyleBold
         }
     }
 }

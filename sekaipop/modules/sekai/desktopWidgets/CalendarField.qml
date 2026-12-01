@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
 
@@ -12,9 +11,6 @@ import qs.modules.common.widgets
 Rectangle {
     id: field
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
-
     property alias input: ti
     property alias text: ti.text
     property string hint: ""
@@ -26,9 +22,9 @@ Rectangle {
 
     height: 34
     radius: 11
-    color: ti.activeFocus ? mt.pSurface : mt.pSurfaceHover
+    color: ti.activeFocus ? Theme.pSurface : Theme.pSurfaceHover
     border.width: 2.5
-    border.color: field.bad ? field.badInk : mt.pLine
+    border.color: field.bad ? field.badInk : Theme.pLine
 
     Behavior on color {
         ColorAnimation { duration: 120 }
@@ -51,7 +47,7 @@ Rectangle {
         size: 16
         weight: 600
         fill: 0
-        color: mt.pInkSub
+        color: Theme.pInkSub
     }
 
     TextInput {
@@ -63,10 +59,10 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         clip: true
         selectByMouse: true
-        color: mt.pInk
-        selectionColor: mt.accentCyan
-        selectedTextColor: mt.colBorder
-        font.family: mt.fontFamily
+        color: Theme.pInk
+        selectionColor: Theme.accentCyan
+        selectedTextColor: Theme.colBorder
+        font.family: Theme.fontFamily
         font.pixelSize: 13
         font.weight: Font.DemiBold
 
@@ -77,7 +73,7 @@ Rectangle {
             visible: ti.text === ""
             anchors.verticalCenter: parent.verticalCenter
             text: field.hint
-            color: mt.pInkSub
+            color: Theme.pInkSub
             font: ti.font
         }
     }

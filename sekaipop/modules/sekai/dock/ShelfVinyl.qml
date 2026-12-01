@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
 
@@ -9,9 +8,6 @@ import qs.modules.common.widgets
 // Drawn by DockShelfCard.qml, which sets the size.
 Item {
     id: root
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
 
     required property var item
     required property color tint
@@ -29,7 +25,7 @@ Item {
         radius: width / 2
         color: "#2B2D42"
         border.width: 2
-        border.color: mt.line
+        border.color: Theme.line
         antialiasing: true
 
         // grooves
@@ -62,7 +58,7 @@ Item {
         width: parent.width
         height: parent.height - root.sleeveTop
         radius: 5
-        color: mt.lineShadow
+        color: Theme.lineShadow
         antialiasing: true
     }
 
@@ -73,8 +69,8 @@ Item {
         height: parent.height - root.sleeveTop
         radius: 5
         color: root.tint
-        border.width: mt.borderWidth
-        border.color: mt.line
+        border.width: Theme.borderWidth
+        border.color: Theme.line
         antialiasing: true
 
         // a big circle, like the cover art
@@ -106,8 +102,8 @@ Item {
             elide: Text.ElideMiddle
             maximumLineCount: 1
             text: root.item.name
-            color: mt.line
-            font.family: mt.fontFamily
+            color: Theme.line
+            font.family: Theme.fontFamily
             font.pixelSize: 10
             font.weight: Font.ExtraBold
             opacity: root.lifted ? 0 : 1

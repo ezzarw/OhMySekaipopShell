@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
 
@@ -7,9 +6,6 @@ import qs.modules.common.widgets
 // name running up the front. Drawn by DockShelfCard.qml, which sets the size.
 Item {
     id: root
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
 
     required property var item
     required property color tint
@@ -24,7 +20,7 @@ Item {
         width: parent.width
         height: parent.height - root.tabH
         radius: 6
-        color: mt.lineShadow
+        color: Theme.lineShadow
         antialiasing: true
     }
 
@@ -36,8 +32,8 @@ Item {
         height: root.tabH + 8
         radius: 5
         color: Qt.darker(root.tint, 1.12)
-        border.width: mt.borderWidth
-        border.color: mt.line
+        border.width: Theme.borderWidth
+        border.color: Theme.line
         antialiasing: true
     }
 
@@ -48,8 +44,8 @@ Item {
         height: parent.height - root.tabH
         radius: 6
         color: Qt.darker(root.tint, 1.12)
-        border.width: mt.borderWidth
-        border.color: mt.line
+        border.width: Theme.borderWidth
+        border.color: Theme.line
         antialiasing: true
     }
 
@@ -62,8 +58,8 @@ Item {
         height: parent.height - root.tabH - 7
         radius: 6
         color: root.tint
-        border.width: mt.borderWidth
-        border.color: mt.line
+        border.width: Theme.borderWidth
+        border.color: Theme.line
         antialiasing: true
 
         // lit edge
@@ -92,9 +88,9 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 radius: 7
-                color: mt.surface
+                color: Theme.surface
                 border.width: 2
-                border.color: mt.line
+                border.color: Theme.line
                 antialiasing: true
             }
 
@@ -129,8 +125,8 @@ Item {
                 elide: Text.ElideRight
                 maximumLineCount: 1
                 text: root.item.name
-                color: mt.line
-                font.family: mt.fontFamily
+                color: Theme.line
+                font.family: Theme.fontFamily
                 font.pixelSize: 11
                 font.weight: Font.ExtraBold
             }

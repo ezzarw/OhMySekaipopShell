@@ -64,56 +64,19 @@ import qs.modules.sekai.editMode
 PanelWindow {
     id: win
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(screen)
-
     function resetPosition(): void {
-        win.clearSpot();
+        ClockService.posX = -1;
+        ClockService.posY = -1;
         win.place();
-        win.saveSpot(card.x, card.y);
+        ClockService.setPosition(card.x, card.y, win.screen ? win.screen.name : "", win.uiScale);
     }
     // Which monitor it lives on, by name (`hyprctl monitors`), e.g. "DP-1".
     // Empty = the monitor the card was last dropped on (remembered in
     // ClockService), or the first screen if it has never been moved.
     property string monitor: ""
 
-    // A copy on another monitor (WidgetClones.qml): the same widget, with a spot of its own. The main
-    // copy keeps its spot in the service as before.
-    property bool clone: false
-
-    readonly property var cloneSpot: win.clone ? WidgetClones.spot("clock", win.wantedScreen) : null
-    readonly property bool spotReady: win.clone ? (WidgetClones.loaded && win.cloneSpot !== null) : ClockService.loaded
-    readonly property real spotX: win.clone ? (win.cloneSpot ? win.cloneSpot.x : -1) : ClockService.posX
-    readonly property real spotY: win.clone ? (win.cloneSpot ? win.cloneSpot.y : -1) : ClockService.posY
-    readonly property real spotScale: win.clone ? (win.cloneSpot ? win.cloneSpot.scale : 0) : ClockService.posScale
-
-    function saveSpot(x, y): void {
-        if (win.clone)
-            WidgetClones.setSpot("clock", win.wantedScreen, x, y, win.uiScale)
-        else
-            ClockService.setPosition(x, y, win.screen ? win.screen.name : "", win.uiScale)
-    }
-
-    function clearSpot(): void {
-        if (win.clone) {
-            WidgetClones.clearSpot("clock", win.wantedScreen)
-        } else {
-            ClockService.posX = -1
-            ClockService.posY = -1
-        }
-    }
-
-    function fixSpotScale(): void {
-        if (win.clone) {
-            WidgetClones.setSpot("clock", win.wantedScreen, win.spotX, win.spotY, win.uiScale)
-        } else {
-            ClockService.posScale = win.uiScale
-            ClockService.persist()
-        }
-    }
-
     readonly property string wantedScreen: win.monitor !== "" ? win.monitor : ClockService.screenName
-    screen: Quickshell.screens.find(s => s.name === win.wantedScreen) ?? DesktopMonitors.fallbackScreen
+    screen: Quickshell.screens.find(s => s.name === win.wantedScreen) ?? Quickshell.screens[0]
 
     // This monitor's scale (scale.json / services/ShellScale.qml). The card is
     // drawn in design pixels inside a ScaleHost, so `roomW` x `roomH` is the
@@ -318,15 +281,15 @@ PanelWindow {
         // still smaller than the card (the clamp below would put it at 0, 0).
         if (!force && (!ClockService.loaded || win.roomW < card.width || win.roomH < card.height))
             return
-        let x = win.spotX
-        let y = win.spotY
+        let x = ClockService.posX
+        let y = ClockService.posY
         if (x < 0 || y < 0) {
             x = win.roomW - card.width - 40
             y = (win.roomH - card.height) / 2
-        } else if (win.spotScale > 0 && win.uiScale > 0) {
+        } else if (ClockService.posScale > 0 && win.uiScale > 0) {
             // Saved at another shell scale: same spot on the screen, not the
             // same design pixels (the card keeps its top-left corner).
-            const k = win.spotScale / win.uiScale
+            const k = ClockService.posScale / win.uiScale
             x *= k
             y *= k
         }
@@ -345,8 +308,10 @@ PanelWindow {
             // A position saved before the scale was kept with it: it was in design
             // pixels of the scale in use now (nothing has changed it since), so
             // keep that from here on.
-            if (win.spotReady && win.spotX >= 0 && win.spotScale <= 0 && !dragArea.drag.active)
-                win.fixSpotScale()
+            if (ClockService.loaded && ClockService.posX >= 0 && ClockService.posScale <= 0 && !dragArea.drag.active) {
+                ClockService.posScale = win.uiScale
+                ClockService.persist()
+            }
             if (!chrome.dragging && !dragArea.drag.active)
                 win.place(!win.placed && ClockService.loaded)
         }
@@ -367,13 +332,6 @@ PanelWindow {
     Component.onCompleted: {
         win.reveal = win.want ? 1 : 0
         win.place()
-    }
-
-    // The spot of a copy changed (a drag, a reset): put the card there.
-    Connections {
-        target: WidgetClones
-        enabled: win.clone
-        function onSpotsChanged() { follow.restart() }
     }
 
     Connections {
@@ -495,7 +453,7 @@ PanelWindow {
     // Edit Desktop's shelf shows the clock as it really looks: a picture of the
     // card, taken every second while the mode is on (EditPreview.qml).
     EditPreview {
-        widgetId: win.clone ? "" : "clock"
+        widgetId: "clock"
         target: card
         pixelRatio: win.uiScale
     }
@@ -506,9 +464,6 @@ PanelWindow {
     // and presses in whenever its digit changes (Pill's own press / spring).
     component KeyTile: Item {
         id: tile
-
-        // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-        readonly property var mt: Theme.of(QsWindow.window)
 
         property string digit: "0"
         property bool gradientFill: false     // minutes: true
@@ -533,18 +488,18 @@ PanelWindow {
 
         Gradient {
             id: minuteFill
-            GradientStop { position: 0.0; color: mt.accentMint }
-            GradientStop { position: 1.0; color: mt.accentCyan }
+            GradientStop { position: 0.0; color: Theme.accentMint }
+            GradientStop { position: 1.0; color: Theme.accentCyan }
         }
 
         Pill {
             id: press
             anchors.fill: parent
             cornerRadius: 16
-            ringWidth: mt.borderWidth + mt.whiteLine
+            ringWidth: Theme.borderWidth + Theme.whiteLine
             shadowDx: 3
             shadowDy: 4
-            fillColor: mt.chipFill
+            fillColor: Theme.chipFill
             fillGradient: tile.gradientFill ? minuteFill : null
 
             Text {
@@ -552,12 +507,12 @@ PanelWindow {
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 text: tile.digit
-                color: tile.gradientFill ? mt.colBorder : mt.chipInk
+                color: tile.gradientFill ? Theme.colBorder : Theme.chipInk
                 opacity: tile.ghost ? 0.28 : 1
-                font.family: mt.fontFamily
+                font.family: Theme.fontFamily
                 font.pixelSize: 50
                 font.weight: Font.ExtraBold
-                font.styleName: mt.fontStyleBold
+                font.styleName: Theme.fontStyleBold
 
                 Behavior on opacity {
                     NumberAnimation { duration: 200 }
@@ -570,9 +525,6 @@ PanelWindow {
 
     component GlyphRing: Item {
         id: gr
-
-        // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-        readonly property var mt: Theme.of(QsWindow.window)
 
         property string value: "0"
         property color ink: "#000000"
@@ -595,10 +547,10 @@ PanelWindow {
                 verticalAlignment: Text.AlignVCenter
                 text: gr.value
                 color: gr.ink
-                font.family: mt.fontFamily
+                font.family: Theme.fontFamily
                 font.pixelSize: 84
                 font.weight: Font.ExtraBold
-                font.styleName: mt.fontStyleBold
+                font.styleName: Theme.fontStyleBold
             }
         }
     }
@@ -609,11 +561,8 @@ PanelWindow {
     component StickerDigit: Item {
         id: sd
 
-        // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-        readonly property var mt: Theme.of(QsWindow.window)
-
         property string value: "0"
-        property color fillColor: mt.accentMint
+        property color fillColor: Theme.accentMint
         property bool ghost: false            // a leading 0 in 12h mode: pale grey fill, still fully solid
         property real tilt: 0
         property real pop: 1
@@ -640,23 +589,20 @@ PanelWindow {
             easing.overshoot: 2.4
         }
 
-        GlyphRing { anchors.fill: parent; value: sd.value; ink: mt.colBorder; radius: 6; dx: 3; dy: 4 }
-        GlyphRing { anchors.fill: parent; value: sd.value; ink: mt.colBorder; radius: 6 }
+        GlyphRing { anchors.fill: parent; value: sd.value; ink: Theme.colBorder; radius: 6; dx: 3; dy: 4 }
+        GlyphRing { anchors.fill: parent; value: sd.value; ink: Theme.colBorder; radius: 6 }
         GlyphRing { anchors.fill: parent; value: sd.value; ink: "#ffffff"; radius: 3.2 }
-        GlyphRing { anchors.fill: parent; value: sd.value; ink: sd.ghost ? mt.colOuterRing : sd.fillColor; radius: 0; steps: 1 }
+        GlyphRing { anchors.fill: parent; value: sd.value; ink: sd.ghost ? Theme.colOuterRing : sd.fillColor; radius: 0; steps: 1 }
     }
 
     // A diamond of the beat: lit on its turn, and it pops when it lights.
     component BeatDiamond: Rectangle {
         id: bd
 
-        // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-        readonly property var mt: Theme.of(QsWindow.window)
-
         property bool lit: false
-        property color litColor: mt.accentMint
-        property color offColor: mt.pSurfaceDivider
-        property color lineColor: mt.pLine
+        property color litColor: Theme.accentMint
+        property color offColor: Theme.pSurfaceDivider
+        property color lineColor: Theme.pLine
         property real pop: 1
 
         width: 12
@@ -698,8 +644,8 @@ PanelWindow {
         rotation: -5
         transformOrigin: Item.Center
         fillGradient: Gradient {
-            GradientStop { position: 0.0; color: mt.accentMint }
-            GradientStop { position: 1.0; color: mt.accentCyan }
+            GradientStop { position: 0.0; color: Theme.accentMint }
+            GradientStop { position: 1.0; color: Theme.accentCyan }
         }
 
         Text {
@@ -707,11 +653,11 @@ PanelWindow {
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             text: ds.day
-            color: mt.colBorder
-            font.family: mt.fontFamily
+            color: Theme.colBorder
+            font.family: Theme.fontFamily
             font.pixelSize: 20
             font.weight: Font.ExtraBold
-            font.styleName: mt.fontStyleBold
+            font.styleName: Theme.fontStyleBold
         }
     }
 
@@ -720,9 +666,6 @@ PanelWindow {
     component AmPmSwitch: Item {
         id: sw
 
-        // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-        readonly property var mt: Theme.of(QsWindow.window)
-
         property bool full: false      // 24h
         property bool pm: false
         readonly property real half: (sw.width - 6) / 2
@@ -730,16 +673,16 @@ PanelWindow {
         Rectangle {
             anchors.fill: parent
             radius: 10
-            color: mt.pSurfaceHover
-            border.width: mt.borderWidth
-            border.color: mt.pLine
+            color: Theme.pSurfaceHover
+            border.width: Theme.borderWidth
+            border.color: Theme.pLine
         }
 
         Rectangle {
             y: 3
             height: sw.height - 6
             radius: 7
-            color: mt.accentMint
+            color: Theme.accentMint
             x: 3 + (sw.full ? 0 : (sw.pm ? sw.half : 0))
             width: sw.full ? sw.width - 6 : sw.half
 
@@ -760,11 +703,11 @@ PanelWindow {
             verticalAlignment: Text.AlignVCenter
             text: "AM"
             opacity: sw.full ? 0 : 1
-            color: sw.pm ? mt.pInkSub : mt.colBorder
-            font.family: mt.fontFamily
+            color: sw.pm ? Theme.pInkSub : Theme.colBorder
+            font.family: Theme.fontFamily
             font.pixelSize: 12
             font.weight: Font.ExtraBold
-            font.styleName: mt.fontStyleBold
+            font.styleName: Theme.fontStyleBold
             Behavior on opacity { NumberAnimation { duration: 160 } }
         }
 
@@ -776,11 +719,11 @@ PanelWindow {
             verticalAlignment: Text.AlignVCenter
             text: "PM"
             opacity: sw.full ? 0 : 1
-            color: sw.pm ? mt.colBorder : mt.pInkSub
-            font.family: mt.fontFamily
+            color: sw.pm ? Theme.colBorder : Theme.pInkSub
+            font.family: Theme.fontFamily
             font.pixelSize: 12
             font.weight: Font.ExtraBold
-            font.styleName: mt.fontStyleBold
+            font.styleName: Theme.fontStyleBold
             Behavior on opacity { NumberAnimation { duration: 160 } }
         }
 
@@ -790,11 +733,11 @@ PanelWindow {
             verticalAlignment: Text.AlignVCenter
             text: "24H"
             opacity: sw.full ? 1 : 0
-            color: mt.colBorder
-            font.family: mt.fontFamily
+            color: Theme.colBorder
+            font.family: Theme.fontFamily
             font.pixelSize: 12
             font.weight: Font.ExtraBold
-            font.styleName: mt.fontStyleBold
+            font.styleName: Theme.fontStyleBold
             Behavior on opacity { NumberAnimation { duration: 160 } }
         }
     }
@@ -804,13 +747,13 @@ PanelWindow {
         id: sc
 
         property string label: "00"
-        property color ink: mt.colBorder
+        property color ink: Theme.colBorder
 
         width: 56
         height: 30
         cornerRadius: 10
         ringWidth: 3
-        fillColor: mt.chipFill
+        fillColor: Theme.chipFill
         rotation: 3
         transformOrigin: Item.Center
 
@@ -820,10 +763,10 @@ PanelWindow {
             verticalAlignment: Text.AlignVCenter
             text: sc.label
             color: sc.ink
-            font.family: mt.fontFamily
+            font.family: Theme.fontFamily
             font.pixelSize: 15
             font.weight: Font.ExtraBold
-            font.styleName: mt.fontStyleBold
+            font.styleName: Theme.fontStyleBold
         }
     }
 
@@ -837,7 +780,7 @@ PanelWindow {
         height: 28
         cornerRadius: 9
         ringWidth: 2
-        fillColor: mt.accentMint
+        fillColor: Theme.accentMint
         rotation: 3
         transformOrigin: Item.Center
 
@@ -846,11 +789,11 @@ PanelWindow {
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             text: chip.label
-            color: mt.colBorder
-            font.family: mt.fontFamily
+            color: Theme.colBorder
+            font.family: Theme.fontFamily
             font.pixelSize: 11
             font.weight: Font.ExtraBold
-            font.styleName: mt.fontStyleBold
+            font.styleName: Theme.fontStyleBold
         }
     }
 
@@ -858,9 +801,6 @@ PanelWindow {
     // are dimmed. Fills whatever size it is given.
     component DayBadge: Item {
         id: db
-
-        // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-        readonly property var mt: Theme.of(QsWindow.window)
 
         property int dow: 0
         property bool today: false
@@ -874,7 +814,7 @@ PanelWindow {
             width: db.width
             height: db.height - 6
             radius: 9
-            color: mt.pLineShadow
+            color: Theme.pLineShadow
         }
 
         Rectangle {
@@ -882,28 +822,28 @@ PanelWindow {
             height: db.height - (db.today ? 6 : 8)
             y: db.today ? 1 : 3
             radius: 9
-            color: db.today ? "transparent" : mt.pSurfaceHover
+            color: db.today ? "transparent" : Theme.pSurfaceHover
             opacity: db.past ? 0.55 : 1
             rotation: db.today ? -3 : 0
             transformOrigin: Item.Center
-            border.width: db.today ? mt.borderWidth : 0
-            border.color: mt.pLine
+            border.width: db.today ? Theme.borderWidth : 0
+            border.color: Theme.pLine
             gradient: db.today ? todayFill : null
 
             Gradient {
                 id: todayFill
-                GradientStop { position: 0.0; color: mt.accentMint }
-                GradientStop { position: 1.0; color: mt.accentCyan }
+                GradientStop { position: 0.0; color: Theme.accentMint }
+                GradientStop { position: 1.0; color: Theme.accentCyan }
             }
 
             Text {
                 anchors.centerIn: parent
                 text: Qt.locale().dayName(db.dow, Locale.ShortFormat).toUpperCase()
-                color: db.today ? mt.colBorder : mt.pInkSub
-                font.family: mt.fontFamily
+                color: db.today ? Theme.colBorder : Theme.pInkSub
+                font.family: Theme.fontFamily
                 font.pixelSize: 10
                 font.weight: Font.ExtraBold
-                font.styleName: mt.fontStyleBold
+                font.styleName: Theme.fontStyleBold
             }
         }
     }
@@ -955,7 +895,7 @@ PanelWindow {
                 // Where the content starts on the card: the pill's own border +
                 // ring, plus room. Without the card, `pad` leaves room for the
                 // numerals' outline and shadow.
-                readonly property int inset: mt.borderWidth + mt.outerRingWidth + 10
+                readonly property int inset: Theme.borderWidth + Theme.outerRingWidth + 10
                 readonly property int pad: 14
 
                 // How much attitude the keys have. 0 / 0 = a flat, level row.
@@ -964,14 +904,14 @@ PanelWindow {
 
                 // On the navy chip: bright accents in the dark modes, navy ink in
                 // Light (where the chip is pale and mint would vanish).
-                readonly property color glow: mt.dark ? mt.accentMint : mt.colBorder
+                readonly property color glow: Theme.dark ? Theme.accentMint : Theme.colBorder
 
                 readonly property real contentW: content.item ? content.item.implicitWidth : 0
                 readonly property real contentH: content.item ? content.item.implicitHeight : 0
 
                 width: card.housed ? card.contentW + card.inset * 2 : card.contentW + card.pad * 2
                 height: card.housed
-                    ? card.contentH + card.inset * 2 + mt.shadowOffset
+                    ? card.contentH + card.inset * 2 + Theme.shadowOffset
                     : card.contentH + card.pad * 2
 
                 // Drop-and-settle bounce when the design changes.
@@ -1015,11 +955,11 @@ PanelWindow {
                 Pill {
                     anchors.fill: parent
                     visible: card.housed
-                    cornerRadius: mt.radiusOuter
-                    ringWidth: mt.borderWidth + mt.outerRingWidth
-                    ringColorTop: mt.pSurfaceRing
+                    cornerRadius: Theme.radiusOuter
+                    ringWidth: Theme.borderWidth + Theme.outerRingWidth
+                    ringColorTop: Theme.pSurfaceRing
                     ringColorBottom: ringColorTop
-                    fillColor: mt.pSurface
+                    fillColor: Theme.pSurface
                 }
 
                 // Edit Desktop: outline, corner diamonds, a tag and a drag
@@ -1031,8 +971,8 @@ PanelWindow {
                     roomW: win.roomW
                     roomH: win.roomH
                     screenName: win.screen ? win.screen.name : ""
-                    onMoved: win.saveSpot(card.x, card.y)
-                    onRemoveRequested: EditMode.removeFrom("clock", win.screen ? win.screen.name : "")
+                    onMoved: ClockService.setPosition(card.x, card.y, win.screen ? win.screen.name : "", win.uiScale)
+                    onRemoveRequested: ClockService.setShown(false)
                 }
 
                 // Left button: drag the card on the normal desktop, unless Lock all
@@ -1066,7 +1006,7 @@ PanelWindow {
                         // about a drag that is not its own shield's.
                         chrome.ownDrag = drag.active
                         if (!drag.active)
-                            win.saveSpot(card.x, card.y)
+                            ClockService.setPosition(card.x, card.y, win.screen ? win.screen.name : "", win.uiScale)
                     }
                 }
 
@@ -1127,8 +1067,8 @@ PanelWindow {
                         ringWidth: 3
                         pressed: btnArea.pressed
                         fillGradient: Gradient {
-                            GradientStop { position: 0.0; color: mt.accentMint }
-                            GradientStop { position: 1.0; color: mt.accentCyan }
+                            GradientStop { position: 0.0; color: Theme.accentMint }
+                            GradientStop { position: 1.0; color: Theme.accentCyan }
                         }
 
                         MaterialIcon {
@@ -1136,7 +1076,7 @@ PanelWindow {
                             name: "style"
                             size: 18
                             weight: 600
-                            color: mt.colBorder
+                            color: Theme.colBorder
                         }
                     }
 
@@ -1163,17 +1103,17 @@ PanelWindow {
                     height: 30
                     cornerRadius: 10
                     ringWidth: 3
-                    fillColor: mt.chipFill
+                    fillColor: Theme.chipFill
 
                     Text {
                         id: nameText
                         anchors.centerIn: parent
                         text: card.designNames[card.designIndex] + "  " + (card.designIndex + 1) + "/" + card.designNames.length
-                        color: mt.chipInk
-                        font.family: mt.fontFamily
+                        color: Theme.chipInk
+                        font.family: Theme.fontFamily
                         font.pixelSize: 11
                         font.weight: Font.ExtraBold
-                        font.styleName: mt.fontStyleBold
+                        font.styleName: Theme.fontStyleBold
                     }
                 }
 
@@ -1223,17 +1163,17 @@ PanelWindow {
 
                                     Text {
                                         text: Qt.locale().dayName(win.now.getDay(), Locale.LongFormat)
-                                        color: mt.pInk
-                                        font.family: mt.fontFamily
+                                        color: Theme.pInk
+                                        font.family: Theme.fontFamily
                                         font.pixelSize: 20
                                         font.weight: Font.ExtraBold
-                                        font.styleName: mt.fontStyleBold
+                                        font.styleName: Theme.fontStyleBold
                                     }
 
                                     Text {
                                         text: Qt.formatDate(win.now, "MMMM yyyy")
-                                        color: mt.pInkSub
-                                        font.family: mt.fontFamily
+                                        color: Theme.pInkSub
+                                        font.family: Theme.fontFamily
                                         font.pixelSize: 11
                                         font.weight: Font.DemiBold
                                     }
@@ -1269,7 +1209,7 @@ PanelWindow {
                                         width: 2
                                         height: kstage.height
                                         radius: 1
-                                        color: mt.pSurfaceDivider
+                                        color: Theme.pSurfaceDivider
                                     }
                                 }
 
@@ -1286,7 +1226,7 @@ PanelWindow {
                                     radius: kripple.r
                                     color: "transparent"
                                     border.width: 3
-                                    border.color: win.secs % 2 === 0 ? mt.accentMint : mt.accentCyan
+                                    border.color: win.secs % 2 === 0 ? Theme.accentMint : Theme.accentCyan
                                     opacity: 0
                                 }
 
@@ -1333,14 +1273,14 @@ PanelWindow {
                                             x: 6
                                             y: kstage.height / 2 - 14 - 6
                                             lit: win.secs % 2 === 0
-                                            litColor: mt.accentMint
+                                            litColor: Theme.accentMint
                                         }
 
                                         BeatDiamond {
                                             x: 6
                                             y: kstage.height / 2 + 14 - 6
                                             lit: win.secs % 2 !== 0
-                                            litColor: mt.accentCyan
+                                            litColor: Theme.accentCyan
                                         }
                                     }
 
@@ -1394,9 +1334,9 @@ PanelWindow {
                                         width: parent.width
                                         height: 12
                                         radius: 6
-                                        color: mt.pSurfaceDivider
+                                        color: Theme.pSurfaceDivider
                                         border.width: 2
-                                        border.color: mt.pLine
+                                        border.color: Theme.pLine
                                     }
 
                                     // What has played this minute.
@@ -1409,8 +1349,8 @@ PanelWindow {
 
                                         gradient: Gradient {
                                             orientation: Gradient.Horizontal
-                                            GradientStop { position: 0.0; color: mt.accentMint }
-                                            GradientStop { position: 1.0; color: mt.accentCyan }
+                                            GradientStop { position: 0.0; color: Theme.accentMint }
+                                            GradientStop { position: 1.0; color: Theme.accentCyan }
                                         }
 
                                         // At :00 the lane just resets instead of sweeping backwards.
@@ -1431,7 +1371,7 @@ PanelWindow {
                                             width: 3
                                             height: 12
                                             radius: 1.5
-                                            color: mt.pLine
+                                            color: Theme.pLine
                                             opacity: 0.45
                                         }
                                     }
@@ -1443,9 +1383,9 @@ PanelWindow {
                                         height: ktrack.headSize
                                         radius: 3
                                         rotation: 45
-                                        color: mt.accentMint
+                                        color: Theme.accentMint
                                         border.width: 2
-                                        border.color: mt.pLine
+                                        border.color: Theme.pLine
                                         x: ktrack.headX
 
                                         Behavior on x {
@@ -1518,17 +1458,17 @@ PanelWindow {
 
                                     Text {
                                         text: Qt.locale().dayName(win.now.getDay(), Locale.LongFormat)
-                                        color: mt.pInk
-                                        font.family: mt.fontFamily
+                                        color: Theme.pInk
+                                        font.family: Theme.fontFamily
                                         font.pixelSize: 20
                                         font.weight: Font.ExtraBold
-                                        font.styleName: mt.fontStyleBold
+                                        font.styleName: Theme.fontStyleBold
                                     }
 
                                     Text {
                                         text: Qt.formatDate(win.now, "MMMM yyyy")
-                                        color: mt.pInkSub
-                                        font.family: mt.fontFamily
+                                        color: Theme.pInkSub
+                                        font.family: Theme.fontFamily
                                         font.pixelSize: 11
                                         font.weight: Font.DemiBold
                                     }
@@ -1558,9 +1498,9 @@ PanelWindow {
                                         width: 12
                                         height: vlane.height
                                         radius: 6
-                                        color: mt.pSurfaceDivider
+                                        color: Theme.pSurfaceDivider
                                         border.width: 2
-                                        border.color: mt.pLine
+                                        border.color: Theme.pLine
                                     }
 
                                     // What has played this minute.
@@ -1572,8 +1512,8 @@ PanelWindow {
                                         height: Math.max(0, vlane.headY + vlane.headSize / 2 - 2)
 
                                         gradient: Gradient {
-                                            GradientStop { position: 0.0; color: mt.accentMint }
-                                            GradientStop { position: 1.0; color: mt.accentCyan }
+                                            GradientStop { position: 0.0; color: Theme.accentMint }
+                                            GradientStop { position: 1.0; color: Theme.accentCyan }
                                         }
 
                                         // At :00 the lane just resets instead of sweeping backwards.
@@ -1594,7 +1534,7 @@ PanelWindow {
                                             width: 12
                                             height: 3
                                             radius: 1.5
-                                            color: mt.pLine
+                                            color: Theme.pLine
                                             opacity: 0.45
                                         }
                                     }
@@ -1606,9 +1546,9 @@ PanelWindow {
                                         height: vlane.headSize
                                         radius: 3
                                         rotation: 45
-                                        color: mt.accentMint
+                                        color: Theme.accentMint
                                         border.width: 2
-                                        border.color: mt.pLine
+                                        border.color: Theme.pLine
                                         y: vlane.headY
 
                                         Behavior on y {
@@ -1645,14 +1585,14 @@ PanelWindow {
                                         x: 60 - 14 - 6
                                         y: 106 - 6
                                         lit: win.secs % 2 === 0
-                                        litColor: mt.accentMint
+                                        litColor: Theme.accentMint
                                     }
 
                                     BeatDiamond {
                                         x: 60 + 14 - 6
                                         y: 106 - 6
                                         lit: win.secs % 2 !== 0
-                                        litColor: mt.accentCyan
+                                        litColor: Theme.accentCyan
                                     }
 
                                     KeyTile {
@@ -1739,14 +1679,14 @@ PanelWindow {
                                 y: 0
                                 value: win.hh.charAt(0)
                                 ghost: !ClockService.use24h && win.hh.charAt(0) === "0"
-                                fillColor: mt.accentMint
+                                fillColor: Theme.accentMint
                                 tilt: -card.tilt
                             }
 
                             StickerDigit {
                                 y: card.stagger
                                 value: win.hh.charAt(1)
-                                fillColor: mt.accentMint
+                                fillColor: Theme.accentMint
                                 tilt: -card.tilt * 0.4
                             }
 
@@ -1759,32 +1699,32 @@ PanelWindow {
                                     x: 6
                                     y: sroot.implicitHeight / 2 - 14 - 6
                                     lit: win.secs % 2 === 0
-                                    litColor: mt.accentMint
+                                    litColor: Theme.accentMint
                                     offColor: "#ffffff"
-                                    lineColor: mt.colBorder
+                                    lineColor: Theme.colBorder
                                 }
 
                                 BeatDiamond {
                                     x: 6
                                     y: sroot.implicitHeight / 2 + 14 - 6
                                     lit: win.secs % 2 !== 0
-                                    litColor: mt.accentCyan
+                                    litColor: Theme.accentCyan
                                     offColor: "#ffffff"
-                                    lineColor: mt.colBorder
+                                    lineColor: Theme.colBorder
                                 }
                             }
 
                             StickerDigit {
                                 y: card.stagger
                                 value: win.mm.charAt(0)
-                                fillColor: mt.accentCyan
+                                fillColor: Theme.accentCyan
                                 tilt: card.tilt * 0.4
                             }
 
                             StickerDigit {
                                 y: 0
                                 value: win.mm.charAt(1)
-                                fillColor: mt.accentCyan
+                                fillColor: Theme.accentCyan
                                 tilt: card.tilt
                             }
                         }
@@ -1815,14 +1755,14 @@ PanelWindow {
                                 y: 0
                                 value: win.hh.charAt(0)
                                 ghost: !ClockService.use24h && win.hh.charAt(0) === "0"
-                                fillColor: mt.accentMint
+                                fillColor: Theme.accentMint
                                 tilt: -card.tilt
                             }
 
                             StickerDigit {
                                 y: card.stagger
                                 value: win.hh.charAt(1)
-                                fillColor: mt.accentMint
+                                fillColor: Theme.accentMint
                                 tilt: -card.tilt * 0.4
                             }
                         }
@@ -1832,18 +1772,18 @@ PanelWindow {
                             x: aroot.implicitWidth / 2 - 14 - 6
                             y: 96 + card.stagger + 4 + 12 - 6
                             lit: win.secs % 2 === 0
-                            litColor: mt.accentMint
+                            litColor: Theme.accentMint
                             offColor: "#ffffff"
-                            lineColor: mt.colBorder
+                            lineColor: Theme.colBorder
                         }
 
                         BeatDiamond {
                             x: aroot.implicitWidth / 2 + 14 - 6
                             y: 96 + card.stagger + 4 + 12 - 6
                             lit: win.secs % 2 !== 0
-                            litColor: mt.accentCyan
+                            litColor: Theme.accentCyan
                             offColor: "#ffffff"
-                            lineColor: mt.colBorder
+                            lineColor: Theme.colBorder
                         }
 
                         // ...and minutes below.
@@ -1854,14 +1794,14 @@ PanelWindow {
                             StickerDigit {
                                 y: card.stagger
                                 value: win.mm.charAt(0)
-                                fillColor: mt.accentCyan
+                                fillColor: Theme.accentCyan
                                 tilt: card.tilt * 0.4
                             }
 
                             StickerDigit {
                                 y: 0
                                 value: win.mm.charAt(1)
-                                fillColor: mt.accentCyan
+                                fillColor: Theme.accentCyan
                                 tilt: card.tilt
                             }
                         }

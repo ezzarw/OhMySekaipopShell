@@ -127,7 +127,7 @@ SekaiPopup {
 
     // One of the five SEKAI attribute colours per app, the same one every time.
     function toneFor(name) {
-        return mt.attributeColors[MM.pickIndex(name, mt.attributeColors.length)]
+        return Theme.attributeColors[MM.pickIndex(name, Theme.attributeColors.length)]
     }
 
     readonly property string appName: root.labelFor(root.hasPlayer ? root.p : null)
@@ -251,8 +251,8 @@ SekaiPopup {
         enabled: root.hasTrack
     }
     readonly property var coverColors: cover.palette
-    readonly property color tone: root.coverColors ? Qt.lighter(root.coverColors[0], 1.06) : mt.accentMint
-    readonly property color tone2: root.coverColors ? root.coverColors[1] : mt.accentCyan
+    readonly property color tone: root.coverColors ? Qt.lighter(root.coverColors[0], 1.06) : Theme.accentMint
+    readonly property color tone2: root.coverColors ? root.coverColors[1] : Theme.accentCyan
 
     // The plate wears the same two colours, easing from one song's to the next.
     property color plateTop: root.tone
@@ -402,10 +402,10 @@ SekaiPopup {
                 x: 14
                 y: 14
                 width: root.coverSize
-                height: root.coverSize + mt.shadowOffset
+                height: root.coverSize + Theme.shadowOffset
                 cornerRadius: 18
                 ringWidth: 5
-                fillColor: mt.surfaceHover
+                fillColor: Theme.surfaceHover
                 pressed: jacketArea.pressed || !root.playing
                 rotation: -4
                 transformOrigin: Item.Center
@@ -413,7 +413,7 @@ SekaiPopup {
                 ClippingRectangle {
                     anchors.fill: parent
                     radius: Math.max(0, jacket.cornerRadius - jacket.ringWidth)
-                    color: mt.surfaceHover
+                    color: Theme.surfaceHover
 
                     MaterialIcon {
                         anchors.centerIn: parent
@@ -421,7 +421,7 @@ SekaiPopup {
                         name: root.hasTrack ? "music_note" : "music_off"
                         size: 36
                         fill: 0
-                        color: mt.inkSub
+                        color: Theme.inkSub
                     }
 
                     Image {
@@ -455,7 +455,7 @@ SekaiPopup {
                             size: 38
                             fill: 0
                             weight: 500
-                            color: mt.textWhite
+                            color: Theme.textWhite
                         }
                     }
                 }
@@ -486,19 +486,19 @@ SekaiPopup {
                     anchors.verticalCenter: parent.verticalCenter
                     size: 7
                     lit: true
-                    litColor: mt.textWhite
-                    lineColor: mt.colBorder
+                    litColor: Theme.textWhite
+                    lineColor: Theme.colBorder
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.min(implicitWidth, 100)
                     elide: Text.ElideRight
                     text: root.appName.toUpperCase()
-                    color: Qt.rgba(mt.colBorder.r, mt.colBorder.g, mt.colBorder.b, 0.82)
-                    font.family: mt.fontFamily
+                    color: Qt.rgba(Theme.colBorder.r, Theme.colBorder.g, Theme.colBorder.b, 0.82)
+                    font.family: Theme.fontFamily
                     font.pixelSize: 11
                     font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
+                    font.styleName: Theme.fontStyleBold
                     font.letterSpacing: 1.4
                 }
             }
@@ -513,7 +513,7 @@ SekaiPopup {
                 height: 32
                 cornerRadius: 11
                 ringWidth: 5
-                fillColor: mt.chipFill
+                fillColor: Theme.chipFill
                 rotation: 3
                 transformOrigin: Item.Center
 
@@ -531,11 +531,11 @@ SekaiPopup {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.playing ? "PLAYING" : (root.hasTrack ? "PAUSED" : "IDLE")
-                        color: mt.chipInk
-                        font.family: mt.fontFamily
+                        color: Theme.chipInk
+                        font.family: Theme.fontFamily
                         font.pixelSize: 10
                         font.weight: Font.ExtraBold
-                        font.styleName: mt.fontStyleBold
+                        font.styleName: Theme.fontStyleBold
                         font.letterSpacing: 1
                     }
                 }
@@ -556,11 +556,11 @@ SekaiPopup {
                     maximumLineCount: 2
                     elide: Text.ElideRight
                     lineHeight: 0.95
-                    color: mt.colBorder
-                    font.family: mt.fontFamily
+                    color: Theme.colBorder
+                    font.family: Theme.fontFamily
                     font.pixelSize: 18
                     font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
+                    font.styleName: Theme.fontStyleBold
                 }
 
                 Text {
@@ -568,8 +568,8 @@ SekaiPopup {
                     visible: root.line2 !== ""
                     text: root.line2
                     elide: Text.ElideRight
-                    color: Qt.rgba(mt.colBorder.r, mt.colBorder.g, mt.colBorder.b, 0.8)
-                    font.family: mt.fontFamily
+                    color: Qt.rgba(Theme.colBorder.r, Theme.colBorder.g, Theme.colBorder.b, 0.8)
+                    font.family: Theme.fontFamily
                     font.pixelSize: 12
                     font.weight: Font.DemiBold
                 }
@@ -592,7 +592,7 @@ SekaiPopup {
                 height: 34
                 cornerRadius: 12
                 ringWidth: 5
-                fillColor: mt.chipFill
+                fillColor: Theme.chipFill
                 rotation: -3
                 transformOrigin: Item.Center
                 // Sinks like a key while you hold the playhead.
@@ -603,11 +603,11 @@ SekaiPopup {
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
                     text: root.elapsedText
-                    color: mt.chipInk
-                    font.family: mt.fontFamily
+                    color: Theme.chipInk
+                    font.family: Theme.fontFamily
                     font.pixelSize: 12
                     font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
+                    font.styleName: Theme.fontStyleBold
                 }
             }
 
@@ -629,9 +629,9 @@ SekaiPopup {
                     width: parent.width
                     height: 12
                     radius: 6
-                    color: mt.surfaceDivider
+                    color: Theme.surfaceDivider
                     border.width: 2
-                    border.color: mt.line
+                    border.color: Theme.line
                     antialiasing: true
                 }
 
@@ -666,7 +666,7 @@ SekaiPopup {
                     rotation: 45
                     color: root.tone
                     border.width: 2
-                    border.color: mt.line
+                    border.color: Theme.line
                     antialiasing: true
                     scale: root.scrubbing ? 1.35 : (seekArea.containsMouse ? 1.15 : 1)
                     Behavior on x {
@@ -720,7 +720,7 @@ SekaiPopup {
                 height: 34
                 cornerRadius: 12
                 ringWidth: 5
-                fillColor: totalArea.containsMouse && root.hasLength ? mt.surfaceHover : mt.chipFill
+                fillColor: totalArea.containsMouse && root.hasLength ? Theme.surfaceHover : Theme.chipFill
                 rotation: 3
                 transformOrigin: Item.Center
                 pressed: totalArea.pressed && root.hasLength
@@ -730,11 +730,11 @@ SekaiPopup {
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
                     text: root.totalText
-                    color: mt.chipInk
-                    font.family: mt.fontFamily
+                    color: Theme.chipInk
+                    font.family: Theme.fontFamily
                     font.pixelSize: 12
                     font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
+                    font.styleName: Theme.fontStyleBold
                 }
             }
             MouseArea {

@@ -34,7 +34,6 @@ Singleton {
     readonly property var defaults: ({
         // ===== Bar =====
         "bar.visible": true,
-        "bar.hideMode": "off",          // off | auto (slides off its edge until the pointer touches that edge; reserves no space)
         "bar.compactWindow": true,     // the bar window is the strip (+ room) instead of the whole screen; off = whole screen
         "bar.perMonitor": false,        // each monitor keeps its own bar layout (off = one layout on all of them)
         "bar.workspaces": true,
@@ -78,12 +77,8 @@ Singleton {
         // Hold announcements back (no popup / rising phone / buzz) while the focused monitor shows a fullscreen window. Same as do-not-disturb otherwise: they still land in the list, critical ones still break through.
         "notify.quietFullscreen": false,
         "notify.buzz": true,
-        // Low-battery notifications at 20 / 15 / 10 / 5 % while running on battery (services/BatteryAlertService.qml). A desktop with no battery never sees them.
-        "battery.alerts": true,
         "panel.hotEdge": true,
         "panel.hotDwell": 140,
-        // The hot edge raises only the tip of the Quick Panel phone (its clock and date); a click on it brings the whole phone up, and moving the mouse away lowers it. Off = the hot edge opens the whole phone at once.
-        "panel.hotPeek": false,
         "panel.peek": 76,
         // The Quick Panel phone drawn flat (2D: no tilt, no side wall, buttons cast their shadow straight down like the bar's pills) instead of the 2.5D pose.
         "quick.flat": false,
@@ -95,15 +90,8 @@ Singleton {
         "files.chooser": "auto",
         "launcher.webSuggestions": true,
         "launcher.clipboard": true,
-        // The Apps screen's order with nothing typed: "az" (A to Z) | "used" (most opened
-        // lately first, then the rest A to Z; also breaks ties in search). AppSource.qml.
-        "launcher.order": "az",
-        // The Apps screen's old on / off switch for its wallpaper; read only while phone.wallpaper is "".
+        // The Apps screen shows your wallpaper behind the apps, washed out and seen through an LCD's pixel mesh.
         "launcher.lcdWallpaper": true,
-        // What the phone's screens show behind them: "off", "desktop" or "picture";
-        // "" = not chosen yet, launcher.lcdWallpaper decides (PanelImages.phoneMode).
-        "phone.wallpaper": "",
-        "pictures.framing": "",         // JSON: which part of the banner / avatar / phone picture shows (PanelImages, Framing.js)
         "lock.blur": false,
         // The gacha lockscreen's endless sparkle animations. Off = they are not built, which saves GPU while locked.
         "lock.animations": true,
@@ -122,17 +110,6 @@ Singleton {
         "lock.sleepDesktop": true,
         // Gacha lockscreen: the line of the song that is playing (and the next one) under the clock. Asks the lyrics providers for the song, like the desktop Lyrics widget.
         "lock.lyrics": false,
-        // Fingerprint unlock: a second PAM context using pam_fprintd.so runs alongside
-        // the password field. Off by default — machines without fprintd will skip it cleanly.
-        "lock.fingerprint": false,
-        // Idle: minutes of no input before the screen locks, the screen turns off and the
-        // machine sleeps, 0 = never; and whether it sleeps by suspending or hibernating.
-        // hypridle waits for them (IdleService.qml writes its file). Out of the box they
-        // are what the shipped hypridle.conf always had: 5, 10 and 15.
-        "idle.lock": 5,
-        "idle.screenOff": 10,
-        "idle.sleep": 15,
-        "idle.sleepAction": "suspend",
         // ===== System updates =====
         "updates.nudgeAt": 30,          // from this many updates the badge asks for attention
         "updates.aur": true,            // count AUR updates too (yay / paru, when installed)
@@ -149,7 +126,6 @@ Singleton {
         "region.audio": "system",       // "record with sound" records: system | mic
         "region.preview": true,         // a preview card (annotate / copy / save) after a Copy or Save
         "region.previewSeconds": 6,     // how long the preview card stays (not while the pointer is on it)
-        "region.recIndicator": "all",   // the red REC pill while the screen is recorded: all (any recorder) | own (the shell's own) | off
         // ===== Bar and tray =====
         "bar.workspaceCount": 5,        // how many workspace badges the bar shows, 1-10
         "bar.scrollHints": true,        // a small marker on modules that react to the scroll wheel
@@ -188,13 +164,12 @@ Singleton {
         "overview.scale": 0,
         "overview.gap": -1,
         "dock.visible": true,
-        "dock.perMonitor": false,       // one dock on every monitor (off = one dock, on dock.screen)
-        "dock.screen": "",              // the monitor the dock is on when it is not on every monitor (name, e.g. "HDMI-A-1"; empty = the first one)
+        "dock.perMonitor": false,       // one dock on every monitor (off = one dock, on the first monitor)
         "dock.position": "bottom",      // the edge the dock sits on: bottom | top | left | right
         "dock.style": "float",          // how the dock is drawn: float (the rounded, outlined pill) | transparent (no background: just the keys) | capsule (a fully rounded body in a thin rim)
         "dock.autoHide": false,         // (old switch, still counts as hideMode "auto")
         "dock.hideMode": "off",         // off | auto (always away until the pointer hits the edge) | smart (away only while a window is in the way)
-        "dock.hotZone": 100,            // how deep the strip that brings a hidden dock back is, percent of the dock's thickness (Auto-hide / Smart hide only)
+        "dock.hotZone": 100,            // edge reveal tolerance for hidden dock, 10-100% of max edge strip (Auto-hide / Smart hide only)
         "dock.iconSize": 35,            // size of a key, design pixels
         "dock.magnify": true,           // keys grow under the pointer
         "dock.magnifyAmount": 160,      // how big the key under the pointer gets, percent
@@ -216,11 +191,7 @@ Singleton {
         "timer.pomLong": 15,            // minutes of long break
         "timer.pomRounds": 4,           // focus rounds before the long break
         "dock.pinOnStartup": false,     // start every session with the dock pinned (kept shown)
-        "wallpaper.enabled": true,       // Show or hide the desktop wallpaper
-      
         "wallpaper.perMonitor": false,  // each monitor keeps its own wallpaper (off = one wallpaper on all of them)
-        "theme.perMonitor": false,      // a monitor can wear its own theme on the bar / dock / widgets (off = one theme everywhere)
-        "theme.screens": "",            // with theme.perMonitor: { monitor: theme id } as JSON (ScreenThemes.js); the main monitor has none
         "wallpaper.separateLock": false, // the lockscreen has a wallpaper of its own (off = it shows the desktop's)
         "wallpaper.folder": "",         // the folder the picker lists ("" = ~/Pictures/Wallpapers)
         "wallpaper.transition": "sekaiRing",
@@ -235,26 +206,8 @@ Singleton {
         "wallpaper.parallax": false,    // the wallpaper drifts with the workspace
         "wallpaper.parallaxAmount": 8,  // how much bigger than the screen it is (%)
         "wallpaper.parallaxWorkspaces": 5, // how many workspaces the drift is spread over
-        // ===== Wallhaven in the Wallpapers picker (WallhavenService.qml, WallhavenMath.js) =====
-        // Remembered between visits; not part of a desktop preset (browsing, not the look).
-        // (A merge once dropped these and set() ignores a key with no default, so every
-        // choice was thrown away: tests/settings-test/keys_have_defaults_test.js guards it.)
-        "wallhaven.sort": "",           // "" = relevance for a search, the month's top without one
-        "wallhaven.topRange": "1M",
-        "wallhaven.categories": "general,anime,people",
-        "wallhaven.shape": "landscape",
-        "wallhaven.atLeast": "screen",  // "screen" = the monitor the picker is on
-        "wallhaven.colour": "",
-        // ===== Matugen =====
-        // The Matugen theme's knobs (Edit Desktop > THEME > Matugen; MatugenMath.js): the
-        // scheme, which wallpaper colour leads (-1 = Auto), the contrast (-1 to 1), and
-        // accents kept fixed whatever the wallpaper says ("" = not pinned).
-        "matugen.scheme": "scheme-tonal-spot",
-        "matugen.seed": -1,
-        "matugen.contrast": 0,
-        "matugen.pinA": "",
-        "matugen.pinB": "",
         // ===== App colours =====
+        "appTheme.kitty": false,
         "appTheme.foot": false,
         "appTheme.vscode": false,
         "appTheme.fish": false,
@@ -273,18 +226,7 @@ Singleton {
         "appearance.iconStyle": "outline",
         "appearance.iconTheme": "",
         "appearance.cursorTheme": "",
-        "appearance.cursorSize": 24,
-        // The font GTK / Qt / KDE apps use (AppFontService.qml), picked in Settings > Desktop >
-        // App fonts and put back at start. "" / 0: not picked here, the system's stays.
-        "appFonts.ui": "",
-        "appFonts.uiSize": 0,
-        "appFonts.mono": "",
-        "appFonts.monoSize": 0,
-        // Shell hooks: executable path, empty means disabled.
-        "hooks.wallpaper": "",
-        "hooks.lockWallpaper": "",
-        "hooks.theme": "",
-        "hooks.lock": ""
+        "appearance.cursorSize": 24
     })
 
     // What has been changed from the defaults.

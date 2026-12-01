@@ -11,8 +11,7 @@ import qs.modules.common.widgets
 //
 //   - a clock / date strip at the top (the notch is in the middle of it)
 //   - a search pill: type anything and the Apps drawer takes over
-//   - APPS: every installed app, A to Z or most used first (launcher.order), or the
-//     ranked matches for what you typed
+//   - APPS: every installed app, A to Z, or the ranked matches for what you typed
 //
 // There is no Home page, no Back chip and no Settings / Wallpapers tile: Settings is
 // the gear on the Quick Panel and the Wallpapers have their own key.
@@ -33,9 +32,6 @@ import qs.modules.common.widgets
 Item {
     id: face
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
-
     // Keeps the classic (white) look in the first dark mode, like the Quick Panel,
     // Settings and Wallpapers screens; see Theme.classicFor. The tiles are Pills, and
     // Pill / MaterialIcon only use the phone's colours inside something that says so.
@@ -45,7 +41,7 @@ Item {
     height: 1214
 
     // ===== what it is given =====
-    // AppSource.qml: `ordered`, `rankEntries(query)` and `iconFor(name)`.
+    // AppSource.qml: `entries`, `rankEntries(query)` and `iconFor(name)`.
     property var source: null
     property string clockText: "00:00AM"
     property string dateText: "Sun, 20  Sep"
@@ -93,20 +89,8 @@ Item {
     readonly property string query: input.text
     readonly property bool searching: query.trim().length > 0
     // The pick comes from the arrow keys (not the mouse): only then is one
-    // tile picked out. Typing sets it back to false, so Left / Right move the
-    // caret in what is typed again until Down goes back into the grid.
+    // tile picked out.
     property bool keyNav: false
-    // Left / Right move the grid's pick rather than the search box's caret: with
-    // nothing typed, or once Down (or Tab) has taken the keys into the grid while
-    // typing (docs/LAUNCHER-KEY-CURSOR.md, "Typing, then the arrows").
-    readonly property bool gridHasArrows: query.length === 0
-        || (keyNav && drawerGrid.currentIndex >= 0 && extrasLayer.rowPick < 0)
-    // The grid's pick is shown (the cursor plate behind a tile) whenever it is what
-    // Enter would open: after the arrow keys moved it, and also while searching,
-    // where Enter opens the first match even before an arrow key is pressed. Not
-    // while a row above the grid (a system action, a command) or a card has Enter.
-    readonly property bool gridPickShown: (keyNav || searching) && drawerGrid.currentIndex >= 0
-        && extrasLayer.rowPick < 0 && !extrasLayer.cardShown
 
     // The grid used to come in each time the screen did: a quick rise and fade while
     // the phone was still sliding up under it. That is the expensive part of opening
@@ -181,12 +165,12 @@ Item {
     }
 
     // What the grid shows: AppSource's own entry objects (built once, so the same app
-    // is always the same object), every app in the chosen order or the ranked matches. Nothing is
+    // is always the same object), every app A to Z or the ranked matches. Nothing is
     // copied or rebuilt here per letter typed.
     readonly property var drawerEntries: {
         if (!face.source)
             return []
-        return face.searching ? face.source.rankEntries(face.query) : face.source.ordered
+        return face.searching ? face.source.rankEntries(face.query) : face.source.entries
     }
 
     // The grid's model. A ScriptModel compares the new list with the old one by `key`
@@ -243,12 +227,6 @@ Item {
         const grid = drawerGrid
         if (grid.count === 0)
             return
-        // While typing the pick already sits on the first match (Enter opens it), so
-        // the first Down takes the keys into the grid there instead of a row lower.
-        if (key === Qt.Key_Down && face.searching && !face.keyNav && grid.currentIndex >= 0) {
-            face.keyNav = true
-            return
-        }
         face.keyNav = true
         if (grid.currentIndex < 0) {
             grid.currentIndex = 0
@@ -266,7 +244,6 @@ Item {
 
     // New text: the pick starts on the first match.
     onQueryChanged: {
-        face.keyNav = false
         drawerGrid.currentIndex = face.searching ? 0 : -1
         drawerGrid.positionViewAtBeginning()
         // Once the model has taken the new list as well.
@@ -274,12 +251,13 @@ Item {
     }
 
     // ===== the wallpaper, as an LCD (LauncherLcd.qml) =====
-    // Settings -> General -> Quick Panel -> Phone wallpaper, the same one the Quick
-    // screen shows (PanelImages.phoneWallpaperFor): the monitor's own wallpaper (a
-    // video's first frame for a video wallpaper) or a picture of your own, under a fine
+    // Settings -> General -> Launcher & lock -> Launcher wallpaper. The monitor's own
+    // wallpaper (a video's first frame for a video wallpaper) washed out under a fine
     // pixel mesh, in the shape of the phone's glass. Under everything below (z), and
-    // not there at all with it off or while the picture is not known yet.
-    readonly property string lcdPath: PanelImages.phoneWallpaperFor(face.screenName)
+    // not there at all with the switch off or while the wallpaper is not known yet.
+    readonly property string lcdPath: SettingsService.flag("launcher.lcdWallpaper")
+                                      ? WallpaperService.imageFor(WallpaperService.pathFor(face.screenName))
+                                      : ""
 
     // The wallpaper is shown near full strength, so the app names and "No apps match"
     // are white with a thin dark edge while it is there (no chip behind them). (The
@@ -291,13 +269,11 @@ Item {
         id: lcdLayer
 
         z: -10
-        x: mt.phoneScreenInset
-        y: mt.phoneScreenInset
-        width: face.width - 2 * mt.phoneScreenInset
-        height: face.height - 2 * mt.phoneScreenInset
+        x: Theme.phoneScreenInset
+        y: Theme.phoneScreenInset
+        width: face.width - 2 * Theme.phoneScreenInset
+        height: face.height - 2 * Theme.phoneScreenInset
         path: face.lcdPath
-        // A picture of your own is framed (Framing.js); the desktop's wallpaper is not.
-        framing: PanelImages.phoneMode === "picture" ? PanelImages.framingFor("phone") : null
         renderScale: face.renderScale
         // Only decoded while this screen is the one showing.
         active: face.visible
@@ -308,8 +284,8 @@ Item {
     // fonts, and the same ink rule. With the LCD wallpaper behind it the ink goes white
     // where the picture is dark and the usual navy where it is light (LauncherLcd.qml
     // measures it); without, it is the plain panel ink. No chip behind any of it.
-    readonly property color inkLeft: face.lcdOn ? (lcdLayer.darkLeft ? "#ffffff" : mt.colBorder) : mt.pInk
-    readonly property color inkRight: face.lcdOn ? (lcdLayer.darkRight ? "#ffffff" : mt.colBorder) : mt.pInk
+    readonly property color inkLeft: face.lcdOn ? (lcdLayer.darkLeft ? "#ffffff" : Theme.colBorder) : Theme.pInk
+    readonly property color inkRight: face.lcdOn ? (lcdLayer.darkRight ? "#ffffff" : Theme.colBorder) : Theme.pInk
 
     Column {
         x: 67
@@ -319,16 +295,16 @@ Item {
         Text {
             text: face.clockText
             color: face.inkLeft
-            font.family: mt.fontFamily
+            font.family: Theme.fontFamily
             font.pixelSize: 24
             font.weight: Font.ExtraBold
-            font.styleName: mt.fontStyleBold
+            font.styleName: Theme.fontStyleBold
         }
 
         Text {
             text: face.dateText
             color: face.inkLeft
-            font.family: mt.fontFamily
+            font.family: Theme.fontFamily
             font.pixelSize: 20
         }
     }
@@ -373,10 +349,10 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: face.formatRate(face.downloadBps)
                 color: face.inkRight
-                font.family: mt.fontFamily
+                font.family: Theme.fontFamily
                 font.pixelSize: 20
                 font.weight: Font.ExtraBold
-                font.styleName: mt.fontStyleBold
+                font.styleName: Theme.fontStyleBold
             }
         }
 
@@ -403,7 +379,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: face.formatRate(face.uploadBps)
                 color: face.inkRight
-                font.family: mt.fontFamily
+                font.family: Theme.fontFamily
                 font.pixelSize: 20
             }
         }
@@ -416,7 +392,7 @@ Item {
         width: face.gridW
         height: 68
         radius: 34
-        color: mt.pLineShadow
+        color: Theme.pLineShadow
         antialiasing: true
     }
 
@@ -428,9 +404,9 @@ Item {
         width: face.gridW
         height: 68
         radius: 34
-        color: mt.pSurface
+        color: Theme.pSurface
         border.width: 3
-        border.color: mt.pLine
+        border.color: Theme.pLine
         antialiasing: true
 
         MaterialIcon {
@@ -445,8 +421,8 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             visible: input.text.length === 0
             text: "Search apps"
-            color: mt.pInkSub
-            font.family: mt.fontFamily
+            color: Theme.pInkSub
+            font.family: Theme.fontFamily
             font.pixelSize: 24
             font.weight: Font.Bold
         }
@@ -457,48 +433,39 @@ Item {
             x: 70
             width: parent.width - 70 - 64
             anchors.verticalCenter: parent.verticalCenter
-            color: mt.pInk
-            selectionColor: mt.accentCyan
-            selectedTextColor: mt.pInk
-            font.family: mt.fontFamily
+            color: Theme.pInk
+            selectionColor: Theme.accentCyan
+            selectedTextColor: Theme.pInk
+            font.family: Theme.fontFamily
             font.pixelSize: 24
             font.weight: Font.Bold
             clip: true
             focus: true
             selectByMouse: true
 
-                  Keys.onPressed: event => {
+            Keys.onPressed: event => {
                 if ((event.modifiers & Qt.ControlModifier) && event.key >= Qt.Key_1 && event.key <= Qt.Key_4) {
                     face.jumpRequested(event.key - Qt.Key_0)
-                } else if ((event.modifiers & Qt.ControlModifier)
-                    && (event.key === Qt.Key_Left || event.key === Qt.Key_Right)
-                    && extrasLayer.cycleCardTab(event.key === Qt.Key_Left ? -1 : 1)) {
-                    // Ctrl+Left / Ctrl+Right on the emoji card: the call in the
-                    // condition does the work. Any other mode falls through.
-                    } else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_P
-                        && extrasLayer.pinKey()) {
-                    // Ctrl+P on the clipboard card: pin / unpin the picked entry.
-                    } else if (event.key === Qt.Key_Escape) {
-                        face.back()
-                    } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                        if (!extrasLayer.enter((event.modifiers & Qt.ShiftModifier) !== 0))
-                            face.activateCurrent()
-                    } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Down
-                        || event.key === Qt.Key_Left && (face.gridHasArrows || extrasLayer.cardMode === "emoji")
-                        || event.key === Qt.Key_Right && (face.gridHasArrows || extrasLayer.cardMode === "emoji")
-                    ) {
-                        face.moveKey(event.key)
-                    } else if (event.key === Qt.Key_Tab) {
-                        // Tab picks the next search engine on the web card.
-                        if (!extrasLayer.tab(1))
-                            face.moveKey(Qt.Key_Right)
-                    } else if (event.key === Qt.Key_Backtab) {
-                        if (!extrasLayer.tab(-1))
-                            face.moveKey(Qt.Key_Left)
-                    } else {
-                        return
-                    }
-                    event.accepted = true
+                } else if (event.key === Qt.Key_Escape) {
+                    face.back()
+                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                    if (!extrasLayer.enter((event.modifiers & Qt.ShiftModifier) !== 0))
+                        face.activateCurrent()
+                } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Down
+                           || event.key === Qt.Key_Left && (input.text.length === 0 || extrasLayer.cardMode === "emoji")
+                           || event.key === Qt.Key_Right && (input.text.length === 0 || extrasLayer.cardMode === "emoji")) {
+                    face.moveKey(event.key)
+                } else if (event.key === Qt.Key_Tab) {
+                    // Tab picks the next search engine on the web card.
+                    if (!extrasLayer.tab(1))
+                        face.moveKey(Qt.Key_Right)
+                } else if (event.key === Qt.Key_Backtab) {
+                    if (!extrasLayer.tab(-1))
+                        face.moveKey(Qt.Key_Left)
+                } else {
+                    return
+                }
+                event.accepted = true
             }
         }
 
@@ -513,7 +480,7 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 radius: 20
-                color: clearArea.containsMouse ? mt.accentMint : "transparent"
+                color: clearArea.containsMouse ? Theme.accentMint : "transparent"
             }
 
             MaterialIcon {
@@ -566,15 +533,7 @@ Item {
         // Behind a card (or fading behind one) it takes no clicks.
         enabled: extrasLayer.cardK < 0.5
 
-             WheelScroll {
-            id: drawerWheel
-
-            scroller: drawerGrid
-            step: 60
-            pixelFactor: 6.5
-            smooth: true
-        }
-
+        WheelScroll { scroller: drawerGrid }
         GridView {
             id: drawerGrid
 
@@ -585,17 +544,14 @@ Item {
             model: drawerModel
             currentIndex: -1
             boundsBehavior: Flickable.StopAtBounds
-            cacheBuffer: face.cellH * 3
+            // One row built ahead (was two): fewer tiles alive, and a tile that
+            // scrolls out is kept and handed to the next app that scrolls in
+            // instead of being destroyed and built again.
+            cacheBuffer: face.cellH
             reuseItems: true
-            pixelAligned: true
             delegate: tileDelegate
-            // The keyboard's cursor: ONE plate under the delegates that slides from tile
-            // to tile, so each arrow press shows where the pick went. Hover does not
-            // bring it (a hovered icon only grows), so mouse and keys never both look
-            // picked.
-            highlight: pickPlate
-            highlightFollowsCurrentItem: true
-            highlightMoveDuration: 90
+            // Runs down to the monitor edge: the room the last row needs to come up
+            // clear of the edge is scroll margin, not a shorter grid.
             bottomMargin: Math.max(0, face.gridBottom - face.visibleBottom + 24)
 
             SekaiScrollBar {}
@@ -607,10 +563,10 @@ Item {
             anchors.centerIn: parent
             visible: face.searching && drawerGrid.count === 0 && extrasLayer.rows.length === 0
             text: "No apps match"
-            color: face.lcdOn ? "#ffffff" : mt.pInkSub
+            color: face.lcdOn ? "#ffffff" : Theme.pInkSub
             style: face.lcdOn ? Text.Outline : Text.Normal
             styleColor: Qt.rgba(0.10, 0.10, 0.22, 0.85)
-            font.family: mt.fontFamily
+            font.family: Theme.fontFamily
             font.pixelSize: 24
             font.weight: Font.Bold
         }
@@ -645,42 +601,6 @@ Item {
         onColorPicked: hex => face.colorPickedBack(hex)
     }
 
-    // ===== the keyboard's cursor =====
-    // The same language as the extras' picked rows (LauncherExtras.qml): mint, a thick
-    // outline and the phone's hard shadow, so a pick reads the same in a row and in
-    // the grid, over the plain screen and over the wallpaper.
-    Component {
-        id: pickPlate
-
-        Item {
-            width: face.cellW
-            height: face.cellH
-            visible: face.gridPickShown
-
-            Rectangle {
-                x: 10
-                y: 8
-                width: parent.width - 16
-                height: parent.height - 12
-                radius: 26
-                color: mt.pLineShadow
-                antialiasing: true
-            }
-
-            Rectangle {
-                x: 6
-                y: 4
-                width: parent.width - 16
-                height: parent.height - 12
-                radius: 26
-                color: mt.accentMint
-                border.width: 4
-                border.color: mt.pLine
-                antialiasing: true
-            }
-        }
-    }
-
     // ===== one tile: the app's icon with the name under it =====
     // No button any more: no white cap, outline, ring, shadow or mint-to-cyan lit look,
     // and no chip behind the name. Just the icon and the name straight on the screen.
@@ -695,8 +615,8 @@ Item {
             required property var modelData
             required property int index
 
-            readonly property bool picked: face.gridPickShown && GridView.isCurrentItem
-            readonly property bool lit: (area.containsMouse && !drawerWheel.gliding && !drawerGrid.moving) || picked
+            readonly property bool picked: face.keyNav && GridView.isCurrentItem
+            readonly property bool lit: area.containsMouse || picked
 
             // 0 = the resting look, 1 = the lit look; glides between them. Every frame
             // of it redraws the whole phone, so it is short.
@@ -777,14 +697,13 @@ Item {
                 text: tile.modelData.name
                 // Over the wallpaper there is no chip to read on any more, so the name
                 // goes white with a thin dark edge; on the plain screen it is the usual ink.
-                // On the cursor plate it is the dark ink the mint keys use, wallpaper or not.
-                color: tile.picked ? mt.colBorder : (face.lcdOn ? "#ffffff" : mt.pInk)
-                style: face.lcdOn && !tile.picked ? Text.Outline : Text.Normal
+                color: face.lcdOn ? "#ffffff" : Theme.pInk
+                style: face.lcdOn ? Text.Outline : Text.Normal
                 styleColor: Qt.rgba(0.10, 0.10, 0.22, 0.85)
-                font.family: mt.fontFamily
+                font.family: Theme.fontFamily
                 font.pixelSize: 18
                 font.weight: Font.ExtraBold
-                font.styleName: mt.fontStyleBold
+                font.styleName: Theme.fontStyleBold
             }
 
             // The whole cell is the click target.

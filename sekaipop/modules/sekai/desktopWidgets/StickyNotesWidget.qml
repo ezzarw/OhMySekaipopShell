@@ -44,9 +44,8 @@ PanelWindow {
     // See the header.
     property bool pinnedLayer: false
 
-    // Notes live on the monitor chosen for them (Settings → Desktop → Widgets, or the one they were
-    // added on in Edit Desktop), by name, so a reboot cannot swap the monitors.
-    screen: Quickshell.screens.find(s => s.name === DesktopMonitors.homeFor("notes")) ?? DesktopMonitors.fallbackScreen
+    // Notes live on the first monitor, like the To-Do.
+    screen: Quickshell.screens.find(s => s.name === EditMode.homeScreen("")) ?? Quickshell.screens[0]
 
     // This monitor's scale (scale.json / services/ShellScale.qml). The notes are drawn
     // in design pixels inside a ScaleHost, so `roomW` x `roomH` is the screen as they
@@ -133,7 +132,7 @@ PanelWindow {
         : (WallpaperService.restacking ? WlrLayer.Bottom : WlrLayer.Background)
     WlrLayershell.namespace: win.pinnedLayer ? "sekaipop-notes-pinned" : "sekaipop-notes"
     // Not while editing the desktop: the shelf keeps the keyboard then (Esc).
-    WlrLayershell.keyboardFocus: EditMode.active || !keys.wanted ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
+    WlrLayershell.keyboardFocus: EditMode.active ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
 
@@ -262,10 +261,5 @@ PanelWindow {
                 }
             }
         }
-    }
-
-    // Asks for the keyboard only under the pointer or while typing (issue #72).
-    KeysOnPoint {
-        id: keys
     }
 }

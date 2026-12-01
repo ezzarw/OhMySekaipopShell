@@ -521,7 +521,7 @@ Scope {
     // deliberately skips sink-input / source-output, which chatter
     // whenever audio plays.
     Process {
-        command: ["setpriv", "--pdeathsig", "TERM", "pactl", "subscribe"]
+        command: ["pactl", "subscribe"]
         running: root.active
         stdout: SplitParser {
             onRead: line => {
@@ -532,7 +532,7 @@ Scope {
     }
 
     Process {
-        command: ["uname", "-n"]   // `hostname` is not installed by default on Arch (inetutils)
+        command: ["hostname"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: root.hostName = text.trim()
@@ -620,19 +620,14 @@ Scope {
         command: ["wpctl", "set-volume", "@DEFAULT_AUDIO_SOURCE@", Math.round(root.microphoneVolume) + "%"]
         onExited: root.refreshSoon()
     }
-    // "off" | "session" (forgotten at reboot) | "always" (until turned off)
-    property string keepAwakeMode: "off"
-
-    function setKeepAwake(mode) {
-        keepAwakeMode = mode
-        inhibitor.running = mode !== "off"
-        // Only a choice writes this — never the inhibitor exiting — so a
-        // reload can't overwrite it with "off".
-        Quickshell.execDetached(["sh", root.keepAwakeScript, "save", mode])
-    }
 
     function toggleKeepAwake() {
-        setKeepAwake(inhibitor.running ? "off" : "session")
+        const want = !inhibitor.running
+        inhibitor.running = want
+        // Remember the choice so a shell reload can put it back (see the
+        // Keep Awake section below). Only a click writes it — never the
+        // inhibitor exiting — so a reload can't overwrite it with "off".
+        Quickshell.execDetached(["sh", root.keepAwakeScript, "save", want ? "on" : "off"])
     }
 
     function toggleNotifications() {
@@ -830,7 +825,7 @@ Scope {
     Process {
         id: easyEffectsAction
         command: ["sh", "-c", root.easyEffectsOn
-            ? "pgrep -x easyeffects >/dev/null && exit 0; if command -v easyeffects >/dev/null 2>&1; then setsid easyeffects --hide-window --service-mode >/dev/null 2>&1 & else setsid flatpak run com.github.wwmm.easyeffects --gapplication-service >/dev/null 2>&1 & fi"
+            ? "pgrep -x easyeffects >/dev/null && exit 0; if command -v easyeffects >/dev/null 2>&1; then setsid easyeffects --gapplication-service >/dev/null 2>&1 & else setsid flatpak run com.github.wwmm.easyeffects --gapplication-service >/dev/null 2>&1 & fi"
             : "pkill -x easyeffects"]
         onExited: root.refreshSoon()
     }
@@ -1874,11 +1869,8 @@ Scope {
         command: ["sh", root.keepAwakeScript, "restore"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const m = text.trim()
-                if (m === "on" || m === "session" || m === "always") {
-                    root.keepAwakeMode = (m === "on") ? "session" : m
+                if (text.trim() === "on")
                     inhibitor.running = true
-                }
             }
         }
     }

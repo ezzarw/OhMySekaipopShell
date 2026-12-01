@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
 
@@ -19,9 +18,6 @@ import qs.modules.common.widgets
 // Nothing is shown while there is nothing to update (unless `showZero`).
 Item {
     id: root
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
 
     property int count: 0
     property bool nudging: false
@@ -54,16 +50,16 @@ Item {
     property int shownCount: count
     onCountChanged: if (count > 0) shownCount = count
 
-    implicitWidth: mt.pillHeight
-    implicitHeight: mt.pillHeight + mt.shadowOffset
+    implicitWidth: Theme.pillHeight
+    implicitHeight: Theme.pillHeight + Theme.shadowOffset
 
     Pill {
         id: pill
         anchors.fill: parent
-        cornerRadius: mt.radiusBadge
+        cornerRadius: Theme.radiusBadge
         ringWidth: 8
         capKeepsFill: root.nudging || root.count > 0   // Capsule bar: coloured only while there is news
-        fillColor: root.nudging ? mt.warnFill : (root.count > 0 ? mt.accentMint : mt.surface)
+        fillColor: root.nudging ? "#ffb74d" : (root.count > 0 ? Theme.accentMint : Theme.surface)
         pressed: area.pressed
         Behavior on fillColor {
             ColorAnimation { duration: 220 }
@@ -74,7 +70,7 @@ Item {
             anchors.centerIn: parent
             size: 18
             fill: root.nudging ? 1 : 0
-            color: root.count > 0 ? mt.colBorder : mt.ink
+            color: root.count > 0 ? Theme.colBorder : Theme.ink
             name: root.busy ? "sync" : "system_update_alt"
             transformOrigin: Item.Center
 
@@ -126,9 +122,9 @@ Item {
                 rightMargin: -2
             }
             radius: 8
-            color: root.nudging ? "#e0575b" : mt.colBorder
+            color: root.nudging ? "#e0575b" : Theme.colBorder
             border.width: 2
-            border.color: mt.ringWhite
+            border.color: Theme.ringWhite
             implicitWidth: Math.max(16, countLabel.implicitWidth + 8)
             implicitHeight: 16
             antialiasing: true
@@ -138,10 +134,10 @@ Item {
                 anchors.centerIn: parent
                 text: root.shownCount > 99 ? "99+" : root.shownCount
                 color: "#ffffff"
-                font.family: mt.fontFamily
+                font.family: Theme.fontFamily
                 font.pixelSize: 9
                 font.weight: Font.ExtraBold
-                font.styleName: mt.fontStyleBold
+                font.styleName: Theme.fontStyleBold
             }
         }
     }
@@ -162,7 +158,6 @@ Item {
 
     BarTip {
         shown: area.containsMouse
-        pressed: area.pressed
         text: root.tipText
         barPosition: root.barPosition
     }

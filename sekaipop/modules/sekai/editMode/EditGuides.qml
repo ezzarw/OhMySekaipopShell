@@ -43,9 +43,6 @@ import qs.modules.common.widgets
 PanelWindow {
     id: win
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(screen)
-
     required property var modelData
     screen: modelData
 
@@ -54,7 +51,7 @@ PanelWindow {
     readonly property real roomW: win.width / win.uiScale
     readonly property real roomH: win.height / win.uiScale
 
-    visible: EditMode.editing(win.screenName) && (EditGrid.dragScreen === "" || EditGrid.dragScreen === win.screenName)
+    visible: EditMode.editing(win.screenName)
 
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "sekaipop-edit-guides"
@@ -105,10 +102,10 @@ PanelWindow {
 
                 function lineColor(kind) {
                     if (kind === "center")
-                        return mt.accentMint
+                        return Theme.accentMint
                     if (kind === "flush")
                         return "#ffffff"
-                    return mt.accentCyan
+                    return Theme.accentCyan
                 }
 
                 // ===== The grid =====
@@ -153,9 +150,9 @@ PanelWindow {
                                 return
 
                             const c = EditGrid.cell
-                            const navy = Qt.color(mt.colBorder)
-                            const cyan = Qt.color(mt.accentCyan)
-                            const mint = Qt.color(mt.accentMint)
+                            const navy = Qt.color(Theme.colBorder)
+                            const cyan = Qt.color(Theme.accentCyan)
+                            const mint = Qt.color(Theme.accentMint)
                             const rgba = (col, a) => "rgba(" + Math.round(col.r * 255) + ","
                                 + Math.round(col.g * 255) + "," + Math.round(col.b * 255) + "," + a + ")"
 
@@ -307,7 +304,7 @@ PanelWindow {
                                 width: rail.vert ? rail.ow : rail.a1 - rail.a0
                                 height: rail.vert ? rail.a1 - rail.a0 : rail.ow
                                 radius: rail.ow / 2
-                                color: mt.colBorder
+                                color: Theme.colBorder
                                 opacity: 0.85
                             }
 
@@ -318,7 +315,7 @@ PanelWindow {
                                 width: rail.vert ? rail.t : rail.a1 - rail.a0
                                 height: rail.vert ? rail.a1 - rail.a0 : rail.t
                                 radius: rail.t / 2
-                                color: mt.accentCyan
+                                color: Theme.accentCyan
                                 opacity: 0.9
                             }
                         }
@@ -335,7 +332,7 @@ PanelWindow {
                             y: 0
                             width: 2.4 * room.u
                             height: room.height
-                            color: mt.accentMint
+                            color: Theme.accentMint
                             opacity: 0.4
 
                             NumberAnimation on opacity {
@@ -357,7 +354,7 @@ PanelWindow {
                             y: modelData - height / 2
                             width: room.width
                             height: 2.4 * room.u
-                            color: mt.accentMint
+                            color: Theme.accentMint
                             opacity: 0.4
 
                             NumberAnimation on opacity {
@@ -407,7 +404,7 @@ PanelWindow {
                                 radius: width / 2
                                 color: "transparent"
                                 border.width: 2 * room.u
-                                border.color: mt.accentMint
+                                border.color: Theme.accentMint
                                 scale: 0.5 + ping.ring * 1.8
                                 opacity: (1 - ping.ring) * 0.85
                             }
@@ -418,9 +415,9 @@ PanelWindow {
                                 height: width
                                 radius: 2.5 * room.u
                                 rotation: 45
-                                color: mt.accentMint
+                                color: Theme.accentMint
                                 border.width: 1.6 * room.u
-                                border.color: mt.colBorder
+                                border.color: Theme.colBorder
                                 antialiasing: true
                                 scale: ping.pop
                             }
@@ -484,7 +481,7 @@ PanelWindow {
                                         width: mark.wide ? br.alen * br.g : br.ow
                                         height: mark.wide ? br.ow : br.alen * br.g
                                         radius: br.ow / 2
-                                        color: mt.colBorder
+                                        color: Theme.colBorder
                                     }
 
                                     Rectangle {
@@ -493,7 +490,7 @@ PanelWindow {
                                         width: mark.wide ? Math.max(0, br.alen * br.g - 3.2 * br.u) : 3 * br.u
                                         height: mark.wide ? 3 * br.u : Math.max(0, br.alen * br.g - 3.2 * br.u)
                                         radius: 1.5 * br.u
-                                        color: mt.irisColorPink
+                                        color: Theme.irisColorPink
                                     }
 
                                     // the two end ticks, standing across the bar
@@ -516,14 +513,14 @@ PanelWindow {
                                                 width: mark.wide ? br.ow : 15 * br.u
                                                 height: mark.wide ? 15 * br.u : br.ow
                                                 radius: br.ow / 2
-                                                color: mt.colBorder
+                                                color: Theme.colBorder
 
                                                 Rectangle {
                                                     anchors.centerIn: parent
                                                     width: mark.wide ? 3 * br.u : 11.8 * br.u
                                                     height: mark.wide ? 11.8 * br.u : 3 * br.u
                                                     radius: 1.5 * br.u
-                                                    color: mt.irisColorPink
+                                                    color: Theme.irisColorPink
                                                 }
                                             }
                                         }
@@ -546,18 +543,18 @@ PanelWindow {
                                             width: 20
                                             height: 20
                                             radius: 10
-                                            color: mt.irisColorPink
+                                            color: Theme.irisColorPink
                                             border.width: 2
-                                            border.color: mt.colBorder
+                                            border.color: Theme.colBorder
 
                                             Text {
                                                 anchors.centerIn: parent
                                                 text: "="
-                                                color: mt.colBorder
-                                                font.family: mt.fontFamily
+                                                color: Theme.colBorder
+                                                font.family: Theme.fontFamily
                                                 font.pixelSize: 15
                                                 font.weight: Font.ExtraBold
-                                                font.styleName: mt.fontStyleBold
+                                                font.styleName: Theme.fontStyleBold
                                             }
                                         }
 
@@ -570,17 +567,17 @@ PanelWindow {
                                             height: 26
                                             cornerRadius: 10
                                             ringWidth: 3
-                                            fillColor: mt.irisColorPink
+                                            fillColor: Theme.irisColorPink
 
                                             Text {
                                                 id: stickerText
                                                 anchors.centerIn: parent
                                                 text: mark.wide ? "= SAME WIDTH" : "= SAME HEIGHT"
-                                                color: mt.colBorder
-                                                font.family: mt.fontFamily
+                                                color: Theme.colBorder
+                                                font.family: Theme.fontFamily
                                                 font.pixelSize: 11
                                                 font.weight: Font.ExtraBold
-                                                font.styleName: mt.fontStyleBold
+                                                font.styleName: Theme.fontStyleBold
                                                 font.letterSpacing: 0.8
                                             }
                                         }
@@ -684,7 +681,7 @@ PanelWindow {
                                 width: slot.bw
                                 height: slot.bh
                                 radius: slot.ow / 2
-                                color: mt.colBorder
+                                color: Theme.colBorder
                                 opacity: slot.alpha
                             }
 
@@ -717,7 +714,7 @@ PanelWindow {
                                     rotation: 45
                                     color: slot.tint
                                     border.width: 1.6 * room.u
-                                    border.color: mt.colBorder
+                                    border.color: Theme.colBorder
                                     antialiasing: true
                                     scale: slot.grow
                                     opacity: slot.alpha
@@ -741,7 +738,7 @@ PanelWindow {
                                     radius: dot.size / 2
                                     color: "#ffffff"
                                     border.width: 1.8 * room.u
-                                    border.color: mt.colBorder
+                                    border.color: Theme.colBorder
                                     antialiasing: true
                                     scale: (slot.strong && slot.on && slot.grow > 0.85) ? 1 : 0
 
@@ -818,11 +815,11 @@ PanelWindow {
                                         id: labText
                                         anchors.centerIn: parent
                                         text: slot.line ? slot.line.label : ""
-                                        color: mt.colBorder
-                                        font.family: mt.fontFamily
+                                        color: Theme.colBorder
+                                        font.family: Theme.fontFamily
                                         font.pixelSize: 11
                                         font.weight: Font.ExtraBold
-                                        font.styleName: mt.fontStyleBold
+                                        font.styleName: Theme.fontStyleBold
                                         font.letterSpacing: 0.8
                                     }
                                 }

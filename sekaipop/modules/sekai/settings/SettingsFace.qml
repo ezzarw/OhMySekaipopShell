@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import QtQuick.Effects
 import qs.services
 import qs.modules.common
@@ -17,7 +16,7 @@ import qs.modules.sekai.quickPanel
 //
 //   MENU     (camera)  <leaning title banner>                 clock   <x>
 //            (cut-out)  ╱ 01 Quick ╱  ╱ 02 General ╱  ╱ 03 Bar ╱  ╱ 04 Desktop ╱
-//                                  ╱ 05 Hyprland ╱  ╱ 06 About ╱
+//                              ╱ 05 Hyprland ╱  ╱ 06 Keys ╱  ╱ 07 About ╱
 //
 //   A PAGE   (camera)  <leaning title banner>        [Menu]  clock   <x>
 //            (cut-out) ┌────────────────────────────────────────────────┐
@@ -36,9 +35,6 @@ import qs.modules.sekai.quickPanel
 // it keeps `safeLeft` clear (what a real phone's "safe area" does).
 Item {
     id: face
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
 
     // Keeps the classic (white) look in the first dark mode; see Theme.classicFor.
     readonly property bool classicPanel: true
@@ -68,8 +64,6 @@ Item {
     // The picker, on its Lockscreen tab (Separate Lockscreen Wallpaper).
     signal lockWallpapersRequested()
     signal desktopEditRequested()
-    // The keybinds panel (Settings > Hyprland > Keybinds): the phone goes away, the panel comes up.
-    signal keybindsRequested()
     // The search field is done with the keyboard (give it back to the panel).
     signal searchLeft()
 
@@ -80,6 +74,7 @@ Item {
         { id: "bar", icon: "toast", label: "Bar", title: "Bar", sub: "Where it sits and what it carries" },
         { id: "desktop", icon: "desktop_windows", label: "Desktop", title: "Desktop", sub: "Wallpaper, widgets and effects" },
         { id: "hyprland", icon: "grid_view", label: "Hyprland", title: "Hyprland", sub: "Windows, workspaces and input" },
+        { id: "keys", icon: "keyboard", label: "Keys", title: "Keys", sub: "What each shortcut does", headerSub: "Change what each shortcut does" },
         { id: "about", icon: "info", label: "About", longLabel: "About / Update", title: "About / Update", sub: "Version, updates and credits" }
     ]
 
@@ -327,7 +322,7 @@ Item {
 
             capW: Math.max(420, 92 + Math.max(titleText.implicitWidth, subText.implicitWidth) + 120)
             capH: 66
-            skew: 0.26 * mt.settingsLean
+            skew: 0.26 * Theme.settingsLean
             radius: 26
             lit: true
             litP: 1
@@ -336,7 +331,7 @@ Item {
             ringExtra: 5
             shadowBaseX: 5
             shadowBaseY: 4
-            flatShadow: mt.quickFlat
+            flatShadow: Theme.quickFlat
 
             Behavior on capW {
                 NumberAnimation {
@@ -357,9 +352,9 @@ Item {
                     height: 34
                     radius: 10
                     rotation: 45
-                    color: mt.colBg
+                    color: Theme.colBg
                     border.width: 3
-                    border.color: mt.colBorder
+                    border.color: Theme.colBorder
                     antialiasing: true
                 }
 
@@ -368,10 +363,10 @@ Item {
                     y: (bannerKey.capH - height) / 2
                     size: 24
                     name: face.shownInfo.icon
-                    weight: mt.settingsIconWeight
+                    weight: Theme.settingsIconWeight
                     // Outline like every other icon (Theme.iconFill); this one
                     // used to be forced solid, which turned the gear into a blob.
-                    color: mt.colBorder
+                    color: Theme.colBorder
                 }
 
                 Column {
@@ -381,14 +376,14 @@ Item {
                     Text {
                         id: titleText
                         text: face.shownInfo.title
-                        color: mt.colBorder
-                        font.family: mt.fontFamily
+                        color: Theme.colBorder
+                        font.family: Theme.fontFamily
                         // The lit band inside the plate is 48 px tall (66 - 2 * (4 + 5));
                         // 26 + 15 = 41 px of text leaves it centred with ~3 px each side
                         // (it was 29 + 17 = 46: touching both edges).
                         font.pixelSize: 25
                         font.weight: Font.ExtraBold
-                        font.styleName: mt.fontStyleBold
+                        font.styleName: Theme.fontStyleBold
                         lineHeight: 26
                         lineHeightMode: Text.FixedHeight
                     }
@@ -396,8 +391,8 @@ Item {
                     Text {
                         id: subText
                         text: face.shownInfo.headerSub !== undefined ? face.shownInfo.headerSub : face.shownInfo.sub
-                        color: Qt.rgba(mt.colBorder.r, mt.colBorder.g, mt.colBorder.b, 0.78)
-                        font.family: mt.fontFamily
+                        color: Qt.rgba(Theme.colBorder.r, Theme.colBorder.g, Theme.colBorder.b, 0.78)
+                        font.family: Theme.fontFamily
                         font.pixelSize: 13
                         font.weight: Font.DemiBold
                         lineHeight: 15
@@ -412,9 +407,9 @@ Item {
                 y: 8
                 size: 24
                 name: "star"
-                weight: mt.settingsIconWeight
+                weight: Theme.settingsIconWeight
                 rotation: 14
-                color: mt.colBg
+                color: Theme.colBg
             }
         }
     }
@@ -428,9 +423,9 @@ Item {
         y: 34
         capW: Math.max(clockLabel.implicitWidth, dateLabel.implicitWidth) + 62
         capH: 56
-        skew: 0.26 * mt.settingsLean
+        skew: 0.26 * Theme.settingsLean
         radius: 20
-        flatShadow: mt.quickFlat
+        flatShadow: Theme.quickFlat
 
         Column {
             anchors.centerIn: parent
@@ -439,11 +434,11 @@ Item {
                 id: clockLabel
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: face.clockText
-                color: mt.pInk
-                font.family: mt.fontFamily
+                color: Theme.pInk
+                font.family: Theme.fontFamily
                 font.pixelSize: 21
                 font.weight: Font.ExtraBold
-                font.styleName: mt.fontStyleBold
+                font.styleName: Theme.fontStyleBold
                 lineHeight: 24
                 lineHeightMode: Text.FixedHeight
             }
@@ -452,8 +447,8 @@ Item {
                 id: dateLabel
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: face.dateText
-                color: mt.pInkSub
-                font.family: mt.fontFamily
+                color: Theme.pInkSub
+                font.family: Theme.fontFamily
                 font.pixelSize: 14
                 font.weight: Font.DemiBold
                 lineHeight: 16
@@ -479,10 +474,58 @@ Item {
         y: 38
         icon: "apps"
         label: "Menu"
-        opacity: 1 - face.hubP
+        opacity: (1 - face.hubP) * (KeybindService.paused ? 0 : 1)
         visible: opacity > 0.01
-        enabled: !face.hub
+        enabled: !face.hub && !KeybindService.paused
         onClicked: face.showHub()
+    }
+
+    // Settings > Keys is recording a combination: every shortcut is paused until
+    // it lands or Escape cancels (KeybindService). Where the Menu key was.
+    Item {
+        id: pausePill
+        x: clockChip.x - 24 - width
+        y: 40
+        width: pauseRow.implicitWidth + 36 + 3
+        height: 47
+        visible: KeybindService.paused && !face.hub
+
+        Rectangle {
+            x: 3
+            y: 3
+            width: parent.width - 3
+            height: 44
+            radius: 14
+            color: Theme.pLineShadow
+        }
+        Rectangle {
+            width: parent.width - 3
+            height: 44
+            radius: 14
+            color: Theme.attributeColors[2]
+            border.width: 3
+            border.color: Theme.pLine
+
+            Row {
+                id: pauseRow
+                anchors.centerIn: parent
+                spacing: 10
+                MaterialIcon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: "pause_circle"
+                    size: 18
+                    color: Theme.colBorder
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Shortcuts paused while you record"
+                    color: Theme.colBorder
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 15
+                    font.weight: Font.Black
+                }
+            }
+        }
     }
 
     // ===== search =====
@@ -687,7 +730,8 @@ Item {
                     : slot.index === 1 ? generalPage
                     : slot.index === 2 ? barPage
                     : slot.index === 3 ? desktopPage
-                    : slot.index === 4 ? hyprlandPage : aboutPage
+                    : slot.index === 4 ? hyprlandPage
+                    : slot.index === 5 ? keysPage : aboutPage
             }
         }
     }
@@ -717,8 +761,8 @@ Item {
             visible: face.results.length === 0
             anchors.centerIn: parent
             text: "No settings found"
-            color: mt.pInkSub
-            font.family: mt.fontFamily
+            color: Theme.pInkSub
+            font.family: Theme.fontFamily
             font.pixelSize: 20
             font.weight: Font.DemiBold
         }
@@ -752,9 +796,9 @@ Item {
                         width: resultsColumn.width
                         height: 68
                         radius: 20
-                        color: row.index === face.selected ? mt.pSurfaceHover : mt.pSurface
+                        color: row.index === face.selected ? Theme.pSurfaceHover : Theme.pSurface
                         border.width: 3
-                        border.color: mt.pLine
+                        border.color: Theme.pLine
                         antialiasing: true
 
                         MaterialIcon {
@@ -762,8 +806,8 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             size: 28
                             name: row.modelData.icon !== "" ? row.modelData.icon : "settings"
-                            weight: mt.settingsIconWeight
-                            color: mt.pInk
+                            weight: Theme.settingsIconWeight
+                            color: Theme.pInk
                         }
 
                         Column {
@@ -772,17 +816,17 @@ Item {
 
                             Text {
                                 text: row.modelData.label
-                                color: mt.pInk
-                                font.family: mt.fontFamily
+                                color: Theme.pInk
+                                font.family: Theme.fontFamily
                                 font.pixelSize: 20
                                 font.weight: Font.ExtraBold
-                                font.styleName: mt.fontStyleBold
+                                font.styleName: Theme.fontStyleBold
                             }
 
                             Text {
                                 text: face.pages[row.modelData.page].label + (row.modelData.card !== "" ? "  ·  " + row.modelData.card : "")
-                                color: mt.pInkSub
-                                font.family: mt.fontFamily
+                                color: Theme.pInkSub
+                                font.family: Theme.fontFamily
                                 font.pixelSize: 14
                                 font.weight: Font.DemiBold
                             }
@@ -841,6 +885,15 @@ Item {
     Component {
         id: hyprlandPage
         SettingsPageHyprland {
+            host: face
+            width: pageArea.width
+            height: pageArea.height
+        }
+    }
+
+    Component {
+        id: keysPage
+        SettingsPageKeys {
             host: face
             width: pageArea.width
             height: pageArea.height

@@ -71,9 +71,6 @@ import qs.modules.sekai.editMode
 PanelWindow {
     id: dockWindow
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(screen)
-
     // One entry of shell.qml's dock model: { screen, position, perMonitor }.
     required property var modelData
     screen: modelData.screen
@@ -103,14 +100,14 @@ PanelWindow {
     // with the bar's theme colour (Theme.capLit) instead of mint / cyan, its glyphs in the bar's ink, and
     // the running mark a round dot like the bar's workspace dots.
     readonly property bool capKeys: dockWindow.look === "capsule"
-    readonly property real keyRing: dockWindow.capKeys ? mt.capDotRing : 7
+    readonly property real keyRing: dockWindow.capKeys ? Theme.capDotRing : 7
     function ringTop(on) {
-        return dockWindow.capKeys ? (on ? mt.capLit : mt.capRim)
-                                  : (on ? mt.accentMint : mt.ringWhite)
+        return dockWindow.capKeys ? (on ? Theme.capLit : Theme.capRim)
+                                  : (on ? Theme.accentMint : Theme.ringWhite)
     }
     function ringBottom(on) {
-        return dockWindow.capKeys ? (on ? mt.capLit : mt.capRim)
-                                  : (on ? mt.accentCyan : mt.ringWhite)
+        return dockWindow.capKeys ? (on ? Theme.capLit : Theme.capRim)
+                                  : (on ? Theme.accentCyan : Theme.ringWhite)
     }
     readonly property bool perMonitor: modelData.perMonitor === true
     // +1 / -1: which way is "toward the middle of the screen" along the axis across the dock.
@@ -502,7 +499,7 @@ PanelWindow {
 
     // How much room an item takes along the dock. A key on a standing dock counts
     // its hard shadow, which sits under it.
-    readonly property real keyAlong: dockWindow.vertical ? dockWindow.iconSize + mt.shadowOffset : dockWindow.iconSize
+    readonly property real keyAlong: dockWindow.vertical ? dockWindow.iconSize + Theme.shadowOffset : dockWindow.iconSize
     function sizeOf(desc) {
         if (desc.kind === "media" && dockWindow.mediaWide)
             return dockWindow.mediaWidth
@@ -520,7 +517,7 @@ PanelWindow {
     readonly property real mediaGrow: Math.max(0, Math.min(10, dockWindow.pillPaddingV - 4))
     readonly property real mediaHeight: dockWindow.iconSize + dockWindow.mediaGrow * 2
     // (Capsule: the same thin ring the other keys have.)
-    readonly property real mediaRing: dockWindow.capKeys ? mt.capDotRing : 6
+    readonly property real mediaRing: dockWindow.capKeys ? Theme.capDotRing : 6
     readonly property real mediaInnerH: Math.max(10, dockWindow.mediaHeight - dockWindow.mediaRing * 2)
     // The three buttons: size, the gap between them, and the room kept to the pill's inner right edge.
     readonly property real mediaBtn: Math.max(16, Math.min(38, dockWindow.mediaInnerH - 10))
@@ -643,7 +640,7 @@ PanelWindow {
     }
 
     // How far the biggest key sticks out past the pill, design pixels.
-    readonly property real magLift: (dockWindow.magData.peak - 1) * (dockWindow.iconSize + mt.shadowOffset)
+    readonly property real magLift: (dockWindow.magData.peak - 1) * (dockWindow.iconSize + Theme.shadowOffset)
 
     // ===== the pointer =====
     // Which item the pointer is on (an index into rowItems, -1 for none), worked
@@ -1333,8 +1330,11 @@ PanelWindow {
             return { x: 0, y: Math.round((H - L) / 2), w: T, h: L }
         return { x: W - T, y: Math.round((H - L) / 2), w: T, h: L }
     }
+    readonly property int smartRev: DockService.revision
+    readonly property var hyprMonitor: dockWindow.screen ? Hyprland.monitorFor(dockWindow.screen) : null
+    readonly property int activeWsId: hyprMonitor?.activeWorkspace?.id ?? Hyprland.focusedWorkspace?.id ?? 1
     readonly property bool smartCovered: dockWindow.smartOn && dockWindow.screen
-        ? DockService.covers(dockWindow.screen.name, dockWindow.smartRect) : false
+        ? (dockWindow.smartRev >= 0 && dockWindow.activeWsId >= 0 && DockService.covers(dockWindow.screen.name, dockWindow.smartRect)) : false
     // Smart hide while starting up: the window list from Hyprland is not back yet, so it
     // cannot know whether a window is in the way. Until it is (a moment, and only while the
     // dock is coming up) the dock stays away instead of showing over the windows.
@@ -1362,12 +1362,8 @@ PanelWindow {
     }
     readonly property bool wantsHidden: dockWindow.hideMode === "auto" || dockWindow.smartCovered || dockWindow.smartWaiting
 
-    // The geometry feed (hyprctl) only runs while some dock is in smart-hide mode. Each
-    // dock window holds it with a key of its own, given once when it is built
-    // (Component.onCompleted): a key per monitor was shared by the two docks the shell
-    // builds on one monitor at startup, and the one going away released it for both
-    // (issue #116, DockService.hold).
-    property string holdKey: ""
+    // The geometry feed (hyprctl) only runs while some dock is in smart-hide mode.
+    readonly property string holdKey: "dock-" + (dockWindow.screen ? dockWindow.screen.name : "")
     onSmartOnChanged: DockService.hold(dockWindow.holdKey, dockWindow.smartOn)
 
     // The gap under the pill, in design pixels, kept INSIDE the window while a hide
@@ -1396,9 +1392,9 @@ PanelWindow {
                                      || dockWindow.hovered || hideGrace.running || dockWindow.dragOver
                                      || dockWindow.menuOpen || dockWindow.folderOpen || dockWindow.toolOpen !== "" || dockWindow.dragging
     // How far the pill is pushed toward its edge, design pixels (animated).
-    property real hideOffset: dockWindow.revealed ? 0 : (dockWindow.pillThickness + mt.shadowOffset
+    property real hideOffset: dockWindow.revealed ? 0 : (dockWindow.pillThickness + Theme.shadowOffset
                                                           + dockWindow.innerGap + 4
-                                                          + (dockWindow.magMax - 1) * (dockWindow.iconSize + mt.shadowOffset))
+                                                          + (dockWindow.magMax - 1) * (dockWindow.iconSize + Theme.shadowOffset))
     Behavior on hideOffset {
         enabled: dockWindow.animReady
         NumberAnimation { duration: 220; easing.type: dockWindow.revealed ? Easing.OutCubic : Easing.InCubic }
@@ -1410,9 +1406,9 @@ PanelWindow {
     // is already tucked away by auto-hide stays tucked. Two fixed animations
     // started from the flag, not one Behavior (see ClockWidget's reveal).
     property real presetSlide: 0
-    readonly property real fullHide: dockWindow.pillThickness + mt.shadowOffset
+    readonly property real fullHide: dockWindow.pillThickness + Theme.shadowOffset
                                      + dockWindow.innerGap + 4
-                                     + (dockWindow.magMax - 1) * (dockWindow.iconSize + mt.shadowOffset)
+                                     + (dockWindow.magMax - 1) * (dockWindow.iconSize + Theme.shadowOffset)
     readonly property real pullOffset: Math.max(dockWindow.hideOffset, dockWindow.presetSlide * dockWindow.fullHide)
     NumberAnimation {
         id: presetOut
@@ -1463,10 +1459,9 @@ PanelWindow {
     WlrLayershell.layer: (dockWindow.dockPinned || dockWindow.autoHideOn || dockWindow.editing
                           || dockWindow.toolOpen === "files" || dockWindow.toolOpen === "shelf") ? WlrLayer.Top : WlrLayer.Bottom
     WlrLayershell.namespace: "sekaipop-dock"
-    // Rename and custom timer fields need typing; the Files stack listens for Esc / Backspace.
-    WlrLayershell.keyboardFocus: (dockWindow.folderOpen || dockWindow.toolOpen === "files"
-        || (dockWindow.toolOpen === "timer" && timerCard.tab === "timer"))
-        ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    // The folder card has a text box (the rename) and the Files stack listens for Esc /
+    // Backspace; the dock never takes the keyboard otherwise.
+    WlrLayershell.keyboardFocus: (dockWindow.folderOpen || dockWindow.toolOpen === "files") ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     // The window itself runs the whole length of its edge and is transparent, so
     // without this the empty strip on either side of the pill would swallow clicks
@@ -1577,7 +1572,7 @@ PanelWindow {
     // How thick the pill is across (design pixels): the key, its padding and, on a
     // flat dock, its hard shadow underneath.
     readonly property real pillThickness: dockWindow.iconSize + dockWindow.pillPaddingV * 2
-                                          + (dockWindow.vertical ? 0 : mt.shadowOffset)
+                                          + (dockWindow.vertical ? 0 : Theme.shadowOffset)
     // ...and as the window sees it (real pixels): how far the strip reaches in from the edge.
     readonly property real stripSize: Math.round(dockWindow.pillThickness * dockWindow.uiScale)
     // The window is as big as the screen from the edge the pill is `lift` away from,
@@ -1598,9 +1593,9 @@ PanelWindow {
         ? dockWindow.lift - Math.round(dockWindow.innerGap * dockWindow.uiScale) : 0
     readonly property real originY: dockWindow.position === "top"
         ? dockWindow.edgeMargin + (dockWindow.dockPinned && BarPositionService.position === "top"
-            ? Math.round(BarPositionService.reserved * dockWindow.uiScale) : 0)
+            ? Math.round(BarPositionService.thickness * dockWindow.uiScale) : 0)
         : (dockWindow.vertical && dockWindow.dockPinned && BarPositionService.position === "top"
-            ? Math.round(BarPositionService.reserved * dockWindow.uiScale) : 0)
+            ? Math.round(BarPositionService.thickness * dockWindow.uiScale) : 0)
 
     // Tell the screen-region picker (RegionSelector.qml) where the dock is, so its
     // toolbar can sit above it. 0 while the dock is hidden, tucked away or being
@@ -1619,7 +1614,6 @@ PanelWindow {
     Component.onCompleted: {
         dockWindow.reportRegion()
         dockWindow.refreshAutoSlots()
-        dockWindow.holdKey = DockService.newHoldKey("dock")
         DockService.hold(dockWindow.holdKey, dockWindow.smartOn)
         // A dock built later (another monitor, a preset swap) finds the list already there.
         if (DockService.ready)
@@ -1650,7 +1644,7 @@ PanelWindow {
     // grown key still counts as "on the dock" (it would otherwise let go of the
     // pointer and shrink).
     readonly property real reach: (dockWindow.magOn && dockWindow.hovered)
-        ? (dockWindow.magMax - 1) * (dockWindow.iconSize + mt.shadowOffset) + 8 : 0
+        ? (dockWindow.magMax - 1) * (dockWindow.iconSize + Theme.shadowOffset) + 8 : 0
 
     // The pill, plus that reach on its inward side, in design pixels (the pill sits
     // inside a scaled ScaleHost; the mask below is in real window pixels).
@@ -1699,43 +1693,29 @@ PanelWindow {
         height: none ? 1 : Math.ceil(card.maskH * dockWindow.uiScale)
     }
 
-    // The area that brings a hidden dock back: exactly the spot where the pill pops up
-    // (its resting place, a little in from the screen's edge), not a thin line on the edge.
-    // Along the edge it is as long as the pill plus a little slack. Empty (1 px in the corner)
-    // unless a hide mode is on. The very edge of the screen is left alone, so the Quick
-    // Panel's hot edge (bottom-centre) keeps working.
+    // The area that brings a hidden dock back: sits right against the screen's edge
+    // with a tight tolerance so working near the edge of windows (e.g. YouTube controls,
+    // browser bottom) does not accidentally trigger the dock.
+    // Along the edge it is as long as the pill plus a little slack.
     Item {
         id: hotZone
         readonly property bool on: dockWindow.autoHideOn && !dockWindow.editing
-        // Real pixels: how far the resting pill is from the window's edge, and how thick it is.
-             // Only a bottom dock with the Quick Panel's hot edge on keeps the strip off the edge;
-        // on any other edge the strip starts right at the screen edge, so the dock comes out
-        // when the pointer hits the edge, not 2-3 cm before it.
-        readonly property real gap: (dockWindow.position === "bottom" && SettingsService.flag("panel.hotEdge"))
-          ? Math.round(dockWindow.innerGap * dockWindow.uiScale) : 0
-        // How deep the strip is: the pill's thickness at 100 % (the default), less when
-        // Settings -> Desktop -> Dock -> "Reveal zone" is lowered, so a pointer working
-        // near the edge (a chat box, a toolbar) does not bring the dock up. The strip
-        // keeps its edge-side boundary where it was (`gap`) and shrinks toward the
-        // middle of the screen, so the Quick Panel's hot edge is still left alone. It is
-        // only the strip that shrinks: once the dock is out, the pill itself (and the
-        // window's own hover handler) keep it out, at its full size.
         readonly property real zoneFraction: Math.max(0.1, Math.min(1, SettingsService.get("dock.hotZone") / 100))
-        readonly property real fullThick: Math.ceil(dockWindow.pillThickness * dockWindow.uiScale)
-        readonly property real thick: Math.max(2, Math.min(fullThick, Math.round(fullThick * zoneFraction)))
+        readonly property real maxEdgeThick: Math.max(2, Math.round(4 * dockWindow.uiScale))
+        readonly property real thick: Math.max(1, Math.round(maxEdgeThick * zoneFraction))
         readonly property real slack: Math.round(8 * dockWindow.uiScale)
         readonly property real along: Math.min(dockWindow.vertical ? dockWindow.height : dockWindow.width,
             Math.ceil((dockWindow.rowLen + dockWindow.pillPaddingH * 2
-                       + (dockWindow.vertical ? mt.shadowOffset : 0)) * dockWindow.uiScale) + slack * 2)
+                       + (dockWindow.vertical ? Theme.shadowOffset : 0)) * dockWindow.uiScale) + slack * 2)
         width: on ? (dockWindow.vertical ? thick : along) : 1
         height: on ? (dockWindow.vertical ? along : thick) : 1
         x: on ? (dockWindow.vertical
-                 ? (dockWindow.position === "left" ? gap : dockWindow.width - gap - thick)
+                 ? (dockWindow.position === "left" ? 0 : dockWindow.width - thick)
                  : Math.round((dockWindow.width - width) / 2))
               : 0
         y: on ? (dockWindow.vertical
                  ? Math.round((dockWindow.height - height) / 2)
-                 : (dockWindow.position === "top" ? gap : dockWindow.height - gap - thick))
+                 : (dockWindow.position === "top" ? 0 : dockWindow.height - thick))
               : 0
 
         // Sees the pointer on this area by itself (the dock's mouse area, which is
@@ -1819,22 +1799,22 @@ PanelWindow {
                 // the Capsule bar's colours: Pill's `capRim` look, with a rim as
                 // thick as the bar's.
                 cornerRadius: dockWindow.look === "capsule"
-                    ? Math.min(dockPill.capWidth, dockPill.capHeight) / 2 : mt.radiusOuter
+                    ? Math.min(dockPill.capWidth, dockPill.capHeight) / 2 : Theme.radiusOuter
                 // Transparent: no background, only the keys.
                 bare: dockWindow.look === "transparent"
                 capRim: dockWindow.look === "capsule"
-                borderWidth: dockWindow.look === "capsule" ? mt.capRimWidth : mt.borderWidth
+                borderWidth: dockWindow.look === "capsule" ? Theme.capRimWidth : Theme.borderWidth
                 // Same navy-outline / pale-ring / white-fill construction as the
                 // bar's own background (Status_Bar.qml's bgShadow/bgFace/bgFill),
                 // just going through Pill's built-in ring. Pill's `ringWidth` is
                 // measured from the cap's outer edge (where the navy border sits),
                 // while Theme.outerRingWidth is the bar's *visible band* beyond that
                 // border — so it takes borderWidth on top to land on the same band.
-                ringWidth: dockWindow.look === "capsule" ? mt.capRimWidth
-                    : mt.borderWidth + mt.outerRingWidth
-                ringColorTop: mt.surfaceRing
-                ringColorBottom: mt.surfaceRing
-                fillColor: mt.surface
+                ringWidth: dockWindow.look === "capsule" ? Theme.capRimWidth
+                    : Theme.borderWidth + Theme.outerRingWidth
+                ringColorTop: Theme.surfaceRing
+                ringColorBottom: Theme.surfaceRing
+                fillColor: Theme.surface
 
                 // The row: every item placed by `rowPos` along it (this file does
                 // the layout, see the header).
@@ -1842,7 +1822,7 @@ PanelWindow {
                     id: dockRow
                     anchors.centerIn: parent
                     width: dockWindow.vertical ? dockWindow.iconSize : dockWindow.rowLen
-                    height: dockWindow.vertical ? dockWindow.rowLen : dockWindow.iconSize + mt.shadowOffset
+                    height: dockWindow.vertical ? dockWindow.rowLen : dockWindow.iconSize + Theme.shadowOffset
 
                     Repeater {
                         id: rowRepeater
@@ -2053,9 +2033,9 @@ PanelWindow {
                                 height: 13
                                 radius: 4
                                 rotation: 45
-                                color: mt.accentMint
+                                color: Theme.accentMint
                                 border.width: 2
-                                border.color: mt.line
+                                border.color: Theme.line
                             }
 
                             Text {
@@ -2063,11 +2043,11 @@ PanelWindow {
                                 width: Math.min(implicitWidth, 280)
                                 elide: Text.ElideRight
                                 text: dockWindow.cardName
-                                color: mt.ink
-                                font.family: mt.fontFamily
+                                color: Theme.ink
+                                font.family: Theme.fontFamily
                                 font.pixelSize: 17
                                 font.weight: Font.ExtraBold
-                                font.styleName: mt.fontStyleBold
+                                font.styleName: Theme.fontStyleBold
                             }
 
                             Text {
@@ -2075,8 +2055,8 @@ PanelWindow {
                                 readonly property int n: dockWindow.cardInfo ? dockWindow.cardInfo.count : 0
                                 text: n > 1 ? n + " windows · scroll the key to flip" : ""
                                 visible: n > 1
-                                color: mt.inkSub
-                                font.family: mt.fontFamily
+                                color: Theme.inkSub
+                                font.family: Theme.fontFamily
                                 font.pixelSize: 12
                                 font.weight: Font.Bold
                             }
@@ -2253,7 +2233,7 @@ PanelWindow {
             width: dockWindow.vertical ? dockWindow.iconSize : dockWindow.sizeOf(slot.modelData)
             readonly property bool longMedia: slot.isMedia && dockWindow.mediaWide
             height: dockWindow.vertical ? dockWindow.sizeOf(slot.modelData)
-                : (slot.longMedia ? dockWindow.mediaHeight : dockWindow.iconSize) + mt.shadowOffset
+                : (slot.longMedia ? dockWindow.mediaHeight : dockWindow.iconSize) + Theme.shadowOffset
             x: dockWindow.vertical ? 0 : slot.along0
             y: dockWindow.vertical ? slot.along0 : (slot.longMedia ? -dockWindow.mediaGrow : 0)
             // The key under the pointer (and the one being dragged) is above its
@@ -2356,7 +2336,7 @@ PanelWindow {
             // How far the key sticks out past the pill, design pixels: a lifted key
             // (no magnification) or a grown one.
             readonly property real pop: dockWindow.magOn
-                ? (slot.mag - 1) * (dockWindow.vertical ? dockWindow.iconSize : dockWindow.iconSize + mt.shadowOffset)
+                ? (slot.mag - 1) * (dockWindow.vertical ? dockWindow.iconSize : dockWindow.iconSize + Theme.shadowOffset)
                 : (slot.lit && slot.liftable ? 7 : 0)
 
             // Everything that moves is the tile. A key under the pointer lifts off the
@@ -2394,11 +2374,11 @@ PanelWindow {
                     x: -3
                     y: -2
                     width: slot.width
-                    height: slot.height - mt.shadowOffset
-                    radius: dockWindow.capKeys ? height / 2 : mt.radiusBadge
-                    color: dockWindow.capKeys ? mt.capBody : mt.surface
-                    border.width: dockWindow.capKeys ? mt.capDotRing : mt.borderWidth
-                    border.color: dockWindow.capKeys ? mt.capRim : mt.line
+                    height: slot.height - Theme.shadowOffset
+                    radius: dockWindow.capKeys ? height / 2 : Theme.radiusBadge
+                    color: dockWindow.capKeys ? Theme.capBody : Theme.surface
+                    border.width: dockWindow.capKeys ? Theme.capDotRing : Theme.borderWidth
+                    border.color: dockWindow.capKeys ? Theme.capRim : Theme.line
                     rotation: -10
                     antialiasing: true
                 }
@@ -2409,11 +2389,11 @@ PanelWindow {
                     x: 2
                     y: -3
                     width: slot.width
-                    height: slot.height - mt.shadowOffset
-                    radius: dockWindow.capKeys ? height / 2 : mt.radiusBadge
-                    color: dockWindow.capKeys ? mt.capBody : mt.surface
-                    border.width: dockWindow.capKeys ? mt.capDotRing : mt.borderWidth
-                    border.color: dockWindow.capKeys ? mt.capRim : mt.line
+                    height: slot.height - Theme.shadowOffset
+                    radius: dockWindow.capKeys ? height / 2 : Theme.radiusBadge
+                    color: dockWindow.capKeys ? Theme.capBody : Theme.surface
+                    border.width: dockWindow.capKeys ? Theme.capDotRing : Theme.borderWidth
+                    border.color: dockWindow.capKeys ? Theme.capRim : Theme.line
                     rotation: 7
                     antialiasing: true
                 }
@@ -2490,8 +2470,6 @@ PanelWindow {
             Pill {
                 id: flag
 
-                readonly property bool timing: slot.isTool && slot.modelData.tool === "timer"
-                    && TimerService.hasTime
                 readonly property bool wanted: slot.removing
                     || (slot.lit && ((slot.isApp && !slot.running) || slot.isFolder
                                      || (slot.isTool && dockWindow.toolOpen !== slot.modelData.tool)))
@@ -2500,8 +2478,7 @@ PanelWindow {
                     NumberAnimation { duration: 190; easing.type: Easing.OutBack; easing.overshoot: 2 }
                 }
 
-                readonly property string hint: slot.removing ? "release to remove"
-                    : (flag.timing && TimerService.shownPaused ? "Paused · click to open" : "click to open")
+                readonly property string hint: slot.removing ? "release to remove" : "click to open"
 
                 visible: flag.shown > 0.01
                 z: 60
@@ -2509,7 +2486,7 @@ PanelWindow {
                 borderWidth: 3
                 // The same outline + 2 px white line as every block (the calendar's
                 // prev / next keys): it was 3.5, a white line only half a pixel thick.
-                ringWidth: mt.borderWidth + mt.whiteLine
+                ringWidth: Theme.borderWidth + Theme.whiteLine
                 shadowDx: 3
                 shadowDy: 4
                 width: Math.max(flagTitle.width, flagHint.width) + 46
@@ -2540,9 +2517,9 @@ PanelWindow {
                         height: 10
                         radius: 3
                         rotation: 45
-                        color: slot.running ? mt.accentMint : mt.ringWhite
+                        color: slot.running ? Theme.accentMint : Theme.ringWhite
                         border.width: 2
-                        border.color: mt.line
+                        border.color: Theme.line
                     }
 
                     Column {
@@ -2552,19 +2529,13 @@ PanelWindow {
                         Text {
                             id: flagTitle
                             width: Math.min(implicitWidth, 210)
-                            text: flag.timing
-                                ? (TimerService.shownMode === "stopwatch" ? "Stopwatch"
-                                   : (TimerService.shownMode === "pomodoro" ? TimerService.phaseLabel : "Timer"))
-                                  + " · " + TimerService.shownClock
-                                : (slot.modelData.displayName ?? "")
+                            text: slot.modelData.displayName ?? ""
                             elide: Text.ElideRight
-                            color: mt.ink
-                            font.family: mt.fontFamily
-                            font.pixelSize: flag.timing ? 16 : 13
-                            font.features: flag.timing ? { "tnum": 1 } : {}
-                            font.kerning: !flag.timing
+                            color: Theme.ink
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 13
                             font.weight: Font.ExtraBold
-                            font.styleName: mt.fontStyleBold
+                            font.styleName: Theme.fontStyleBold
                         }
 
                         Text {
@@ -2573,8 +2544,8 @@ PanelWindow {
                             width: visible ? implicitWidth : 0
                             height: visible ? implicitHeight : 0
                             text: flag.hint
-                            color: mt.inkSub
-                            font.family: mt.fontFamily
+                            color: Theme.inkSub
+                            font.family: Theme.fontFamily
                             font.pixelSize: 10
                             font.weight: Font.Bold
                         }
@@ -2596,11 +2567,11 @@ PanelWindow {
                     // clip / disc / mask below use the radius of the Pill's inner fill
                     // so the icon follows that shape.
                     // Capsule: a round chip, a thin ring, no outline, no hard shadow.
-                    cornerRadius: dockWindow.capKeys ? Math.min(iconPill.capWidth, iconPill.capHeight) / 2 : mt.radiusBadge
+                    cornerRadius: dockWindow.capKeys ? Math.min(iconPill.capWidth, iconPill.capHeight) / 2 : Theme.radiusBadge
                     ringWidth: dockWindow.keyRing
-                    borderWidth: dockWindow.capKeys ? 0 : mt.borderWidth
+                    borderWidth: dockWindow.capKeys ? 0 : Theme.borderWidth
                     flat: dockWindow.capKeys
-                    fillColor: dockWindow.capKeys ? mt.capBody : mt.surface
+                    fillColor: dockWindow.capKeys ? Theme.capBody : Theme.surface
                     // The ring is lit mint-to-cyan under the pointer and on the key that
                     // is held down; plain white otherwise.
                     readonly property bool on: slot.lit || slot.focused
@@ -2648,7 +2619,7 @@ PanelWindow {
                         Rectangle {
                             anchors.fill: parent
                             radius: iconClip.shapeRadius
-                            color: dockWindow.capKeys ? mt.capBody : mt.surface
+                            color: dockWindow.capKeys ? Theme.capBody : Theme.surface
                             antialiasing: true
                         }
 
@@ -2680,7 +2651,7 @@ PanelWindow {
                                 width: parent.width * zoom
                                 height: parent.height * zoom
                                 anchors.centerIn: parent
-                        source: IconCursorService.path(slot.modelData.iconName, true)|| IconCursorService.path("application-x-executable")
+                                source: IconCursorService.path(slot.modelData.iconName, "application-x-executable")
                                 fillMode: Image.PreserveAspectFit
                                 smooth: true
                                 mipmap: true
@@ -2721,11 +2692,11 @@ PanelWindow {
                 Pill {
                     id: folderPill
                     anchors.fill: parent
-                    cornerRadius: dockWindow.capKeys ? Math.min(folderPill.capWidth, folderPill.capHeight) / 2 : mt.radiusBadge
+                    cornerRadius: dockWindow.capKeys ? Math.min(folderPill.capWidth, folderPill.capHeight) / 2 : Theme.radiusBadge
                     ringWidth: dockWindow.keyRing
-                    borderWidth: dockWindow.capKeys ? 0 : mt.borderWidth
+                    borderWidth: dockWindow.capKeys ? 0 : Theme.borderWidth
                     flat: dockWindow.capKeys
-                    fillColor: dockWindow.capKeys ? mt.capBody : mt.surfaceDivider
+                    fillColor: dockWindow.capKeys ? Theme.capBody : Theme.surfaceDivider
                     readonly property bool on: slot.lit || slot.focused
                     ringColorTop: dockWindow.ringTop(folderPill.on)
                     ringColorBottom: dockWindow.ringBottom(folderPill.on)
@@ -2749,7 +2720,7 @@ PanelWindow {
                                 mipmap: true
                                 fillMode: Image.PreserveAspectFit
                                 sourceSize: Qt.size(Math.ceil(cell * 2 * dockWindow.uiScale), Math.ceil(cell * 2 * dockWindow.uiScale))
-                               source: IconCursorService.path(modelData.iconName, true)|| IconCursorService.path("application-x-executable")
+                                source: IconCursorService.path(modelData.iconName, "application-x-executable")
                             }
                         }
                     }
@@ -2767,9 +2738,9 @@ PanelWindow {
                     readonly property bool on: slot.lit || dockWindow.dockPinned
                     cornerRadius: capHeight / 2
                     ringWidth: dockWindow.keyRing
-                    borderWidth: dockWindow.capKeys ? 0 : mt.borderWidth
+                    borderWidth: dockWindow.capKeys ? 0 : Theme.borderWidth
                     flat: dockWindow.capKeys
-                    fillColor: dockWindow.capKeys ? mt.capBody : mt.surface
+                    fillColor: dockWindow.capKeys ? Theme.capBody : Theme.surface
                     ringColorTop: dockWindow.ringTop(on)
                     ringColorBottom: dockWindow.ringBottom(on)
                     pressed: slot.pressedNow
@@ -2777,7 +2748,7 @@ PanelWindow {
                     MaterialIcon {
                         anchors.centerIn: parent
                         name: "push_pin"
-                        color: dockWindow.capKeys ? mt.capInk : mt.ink
+                        color: dockWindow.capKeys ? Theme.capInk : Theme.ink
                         size: Math.max(16, dockWindow.iconSize * 0.57)
                         // Upright when pinned, tilted when not; always outline (the lit
                         // ring says pinned / hovered).
@@ -2795,13 +2766,13 @@ PanelWindow {
                 Pill {
                     id: toolPill
                     readonly property string tool: slot.modelData.tool
-                    readonly property bool timing: tool === "timer" && TimerService.hasTime
+                    readonly property bool timing: tool === "timer" && TimerService.anyRunning
                     readonly property bool on: slot.lit || dockWindow.toolOpen === tool || timing || shelfDrop.containsDrag
-                    cornerRadius: dockWindow.capKeys ? Math.min(toolPill.capWidth, toolPill.capHeight) / 2 : mt.radiusBadge
+                    cornerRadius: dockWindow.capKeys ? Math.min(toolPill.capWidth, toolPill.capHeight) / 2 : Theme.radiusBadge
                     ringWidth: dockWindow.keyRing
-                    borderWidth: dockWindow.capKeys ? 0 : mt.borderWidth
+                    borderWidth: dockWindow.capKeys ? 0 : Theme.borderWidth
                     flat: dockWindow.capKeys
-                    fillColor: dockWindow.capKeys ? mt.capBody : mt.surface
+                    fillColor: dockWindow.capKeys ? Theme.capBody : Theme.surface
                     ringColorTop: dockWindow.ringTop(toolPill.on)
                     ringColorBottom: dockWindow.ringBottom(toolPill.on)
                     pressed: slot.pressedNow || dockWindow.toolOpen === toolPill.tool
@@ -2823,7 +2794,7 @@ PanelWindow {
                         ShapePath {
                             strokeWidth: 0
                             strokeColor: "transparent"
-                            fillColor: Qt.rgba(mt.capLit.r, mt.capLit.g, mt.capLit.b, 0.55)
+                            fillColor: Qt.rgba(Theme.capLit.r, Theme.capLit.g, Theme.capLit.b, 0.55)
                             PathAngleArc {
                                 centerX: capFill.width / 2
                                 centerY: capFill.height / 2
@@ -2843,14 +2814,14 @@ PanelWindow {
                         anchors.bottom: parent.bottom
                         height: parent.height * TimerService.shownProgress
                         radius: 4
-                        color: Qt.rgba(mt.accentMint.r, mt.accentMint.g, mt.accentMint.b, 0.55)
+                        color: Qt.rgba(Theme.accentMint.r, Theme.accentMint.g, Theme.accentMint.b, 0.55)
                     }
 
                     MaterialIcon {
                         visible: !toolPill.timing
                         anchors.centerIn: parent
                         name: (dockWindow.toolMeta[toolPill.tool] ?? { icon: "build" }).icon
-                        color: dockWindow.capKeys ? mt.capInk : mt.ink
+                        color: dockWindow.capKeys ? Theme.capInk : Theme.ink
                         size: Math.max(16, dockWindow.iconSize * 0.57)
                         // Always outline: hover / open / drop is shown by the lit ring
                         // and the pressed key, not by filling the glyph.
@@ -2861,17 +2832,11 @@ PanelWindow {
                         visible: toolPill.timing
                         anchors.centerIn: parent
                         text: TimerService.shownText
-                        width: Math.max(0, parent.width - 8)
-                        horizontalAlignment: Text.AlignHCenter
-                        color: dockWindow.capKeys ? mt.capInk : mt.ink
-                        font.family: mt.fontFamily
-                        font.features: { "tnum": 1 }
-                        font.kerning: false
-                        font.pixelSize: Math.max(12, dockWindow.iconSize * 0.4)
-                        fontSizeMode: Text.HorizontalFit
-                        minimumPixelSize: 10
+                        color: dockWindow.capKeys ? Theme.capInk : Theme.ink
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Math.max(9, dockWindow.iconSize * 0.3)
                         font.weight: Font.ExtraBold
-                        font.styleName: mt.fontStyleBold
+                        font.styleName: Theme.fontStyleBold
                     }
 
                     DropArea {
@@ -2904,11 +2869,11 @@ PanelWindow {
                     // Capsule: fully rounded, flat, in the capsule keys' thin ring (and the cover
                     // is a circle that fills its left end); the other styles keep the rounded
                     // rectangle with the cover cut square at its left.
-                    cornerRadius: dockWindow.capKeys ? Math.min(widePill.capWidth, widePill.capHeight) / 2 : mt.radiusBadge
+                    cornerRadius: dockWindow.capKeys ? Math.min(widePill.capWidth, widePill.capHeight) / 2 : Theme.radiusBadge
                     ringWidth: dockWindow.mediaRing
-                    borderWidth: dockWindow.capKeys ? 0 : mt.borderWidth
+                    borderWidth: dockWindow.capKeys ? 0 : Theme.borderWidth
                     flat: dockWindow.capKeys
-                    fillColor: dockWindow.capKeys ? mt.capBody : mt.surface
+                    fillColor: dockWindow.capKeys ? Theme.capBody : Theme.surface
                     readonly property bool on: slot.lit || media.playing
                     ringColorTop: dockWindow.ringTop(widePill.on)
                     ringColorBottom: dockWindow.ringBottom(widePill.on)
@@ -2917,8 +2882,8 @@ PanelWindow {
 
                     // The right side shows the blurred cover: text and buttons go white on it.
                     readonly property bool onArt: blurCover.status === Image.Ready
-                    readonly property color textColor: widePill.onArt ? "white" : mt.ink
-                    readonly property color subColor: widePill.onArt ? Qt.rgba(1, 1, 1, 0.82) : mt.inkSub
+                    readonly property color textColor: widePill.onArt ? "white" : Theme.ink
+                    readonly property color subColor: widePill.onArt ? Qt.rgba(1, 1, 1, 0.82) : Theme.inkSub
 
                     readonly property real innerH: dockWindow.mediaInnerH
                     readonly property bool compact: widePill.innerH < 40
@@ -2978,7 +2943,7 @@ PanelWindow {
 
                             Rectangle {
                                 anchors.fill: parent
-                                color: mt.surfaceDivider
+                                color: Theme.surfaceDivider
                             }
 
                             MaterialIcon {
@@ -3082,11 +3047,11 @@ PanelWindow {
                             // text on it reads, plus a touch of the theme's cyan.
                             Rectangle {
                                 anchors.fill: parent
-                                color: Qt.rgba(mt.colBorder.r, mt.colBorder.g, mt.colBorder.b, 0.38)
+                                color: Qt.rgba(Theme.colBorder.r, Theme.colBorder.g, Theme.colBorder.b, 0.38)
                             }
                             Rectangle {
                                 anchors.fill: parent
-                                color: Qt.rgba(mt.accentCyan.r, mt.accentCyan.g, mt.accentCyan.b, 0.08)
+                                color: Qt.rgba(Theme.accentCyan.r, Theme.accentCyan.g, Theme.accentCyan.b, 0.08)
                             }
                         }
 
@@ -3141,10 +3106,10 @@ PanelWindow {
                                 height: dockWindow.mediaBtn
                                 radius: width / 2
                                 antialiasing: true
-                                color: wideBtn.isPlay ? mt.accentCyan
-                                    : (wideBtn.hot ? (widePill.onArt ? Qt.rgba(1, 1, 1, 0.24) : mt.surfaceDivider) : "transparent")
+                                color: wideBtn.isPlay ? Theme.accentCyan
+                                    : (wideBtn.hot ? (widePill.onArt ? Qt.rgba(1, 1, 1, 0.24) : Theme.surfaceDivider) : "transparent")
                                 border.width: wideBtn.isPlay ? 2 : 0
-                                border.color: mt.line
+                                border.color: Theme.line
                                 scale: wideBtn.down ? 0.88 : (wideBtn.hot ? 1.08 : 1)
 
                                 Behavior on scale {
@@ -3159,7 +3124,7 @@ PanelWindow {
                                     name: wideBtn.glyph
                                     size: Math.round(parent.width * 0.64)
                                     fill: 0
-                                    color: wideBtn.isPlay ? mt.colBorder : widePill.textColor
+                                    color: wideBtn.isPlay ? Theme.colBorder : widePill.textColor
                                 }
                             }
                         }
@@ -3179,10 +3144,10 @@ PanelWindow {
                             elide: Text.ElideRight
                             text: media.title
                             color: widePill.textColor
-                            font.family: mt.fontFamily
+                            font.family: Theme.fontFamily
                             font.pixelSize: Math.max(10, Math.round(widePill.innerH * 0.28))
                             font.weight: Font.ExtraBold
-                            font.styleName: mt.fontStyleBold
+                            font.styleName: Theme.fontStyleBold
                         }
 
                         Text {
@@ -3191,7 +3156,7 @@ PanelWindow {
                             elide: Text.ElideRight
                             text: media.artist
                             color: widePill.subColor
-                            font.family: mt.fontFamily
+                            font.family: Theme.fontFamily
                             font.pixelSize: Math.max(9, Math.round(widePill.innerH * 0.21))
                             font.weight: Font.Bold
                         }
@@ -3201,13 +3166,13 @@ PanelWindow {
                             width: parent.width
                             height: 4
                             radius: 2
-                            color: widePill.onArt ? Qt.rgba(1, 1, 1, 0.3) : mt.surfaceDivider
+                            color: widePill.onArt ? Qt.rgba(1, 1, 1, 0.3) : Theme.surfaceDivider
 
                             Rectangle {
                                 width: parent.width * widePill.progress
                                 height: parent.height
                                 radius: parent.radius
-                                color: mt.accentMint
+                                color: Theme.accentMint
                             }
                         }
                     }
@@ -3221,11 +3186,11 @@ PanelWindow {
 
                 Pill {
                     id: mediaPill
-                    cornerRadius: dockWindow.capKeys ? Math.min(mediaPill.capWidth, mediaPill.capHeight) / 2 : mt.radiusBadge
+                    cornerRadius: dockWindow.capKeys ? Math.min(mediaPill.capWidth, mediaPill.capHeight) / 2 : Theme.radiusBadge
                     ringWidth: dockWindow.keyRing
-                    borderWidth: dockWindow.capKeys ? 0 : mt.borderWidth
+                    borderWidth: dockWindow.capKeys ? 0 : Theme.borderWidth
                     flat: dockWindow.capKeys
-                    fillColor: dockWindow.capKeys ? mt.capBody : mt.surface
+                    fillColor: dockWindow.capKeys ? Theme.capBody : Theme.surface
                     readonly property bool on: slot.lit || media.playing
                     ringColorTop: dockWindow.ringTop(mediaPill.on)
                     ringColorBottom: dockWindow.ringBottom(mediaPill.on)
@@ -3235,7 +3200,7 @@ PanelWindow {
                         id: coverBox
                         anchors.fill: parent
                         radius: Math.max(0, mediaPill.cornerRadius - mediaPill.ringWidth)
-                        color: mt.surfaceDivider
+                        color: Theme.surfaceDivider
                         antialiasing: true
 
                         readonly property real texel: dockWindow.uiScale
@@ -3275,7 +3240,7 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 visible: cover.status !== Image.Ready
                                 name: "genres"
-                                color: dockWindow.capKeys ? mt.capInk : mt.ink
+                                color: dockWindow.capKeys ? Theme.capInk : Theme.ink
                                 size: Math.max(16, dockWindow.iconSize * 0.55)
                             }
                         }
@@ -3308,15 +3273,15 @@ PanelWindow {
                             width: 15
                             height: 15
                             radius: 7.5
-                            color: dockWindow.capKeys ? mt.capBody : mt.surface
+                            color: dockWindow.capKeys ? Theme.capBody : Theme.surface
                             border.width: 1.5
-                            border.color: dockWindow.capKeys ? mt.capRim : mt.line
+                            border.color: dockWindow.capKeys ? Theme.capRim : Theme.line
                             antialiasing: true
 
                             MaterialIcon {
                                 anchors.centerIn: parent
                                 name: media.playing ? "pause" : "play_arrow"
-                                color: dockWindow.capKeys ? mt.capInk : mt.ink
+                                color: dockWindow.capKeys ? Theme.capInk : Theme.ink
                                 size: 11
                                 fill: 1
                             }

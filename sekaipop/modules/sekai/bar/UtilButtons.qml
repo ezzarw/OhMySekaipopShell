@@ -37,15 +37,9 @@ import qs.modules.common.widgets
 Item {
     id: root
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
-
     // True on a standing bar (left / right edge): the buttons stack in a
     // column, top to bottom in the same order.
     property bool vertical: false
-
-    // Which edge the bar is on, so the hover tags open towards the screen.
-    property string barPosition: "top"
 
     // True on a standing bar that is too short for the whole column (Status_Bar
     // `utilFlyout`): the pill is then one tools key, and the keys are in the flyout
@@ -80,7 +74,7 @@ Item {
     Process {
         running: true
         command: [
-            "setpriv", "--pdeathsig", "TERM", "bash", "-c",
+            "bash", "-c",
             "gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null; "
             + "exec gsettings monitor org.gnome.desktop.interface color-scheme 2>/dev/null"
         ]
@@ -182,10 +176,9 @@ Item {
         }
         const dir = Quickshell.env("HOME") + "/Videos/Recordings"
         root.recordFile = dir + "/" + Qt.formatDateTime(new Date(), "yyyy-MM-dd_HH-mm-ss") + ".mp4"
-        // The encoder is picked by region-action.sh (NVENC, VAAPI or software, whichever works).
         recorder.command = ["bash", "-c",
-            "mkdir -p \"$(dirname \"$1\")\"; g=$(slurp) || exit 0; exec sh \"$2\" record \"$g\" none \"$1\"",
-            "bash", root.recordFile, Directories.script("system/region-action.sh")]
+            "mkdir -p \"$(dirname \"$1\")\"; g=$(slurp) || exit 0; exec wf-recorder -g \"$g\" -f \"$1\"",
+            "bash", root.recordFile]
         recorder.running = true
     }
 
@@ -215,11 +208,11 @@ Item {
         id: bar
         width: root.vertical ? bar.barVWidth : root.content.implicitWidth + 2 * ringWidth + 2 * 4
         height: root.vertical
-            ? root.content.implicitHeight + (bar.capsule ? 4 : 2 * ringWidth) + 2 * 4 + mt.shadowOffset
-            : mt.pillHeight + mt.shadowOffset
-        cornerRadius: mt.radiusBadge
+            ? root.content.implicitHeight + (bar.capsule ? 4 : 2 * ringWidth) + 2 * 4 + Theme.shadowOffset
+            : Theme.pillHeight + Theme.shadowOffset
+        cornerRadius: Theme.radiusBadge
         ringWidth: 6
-        fillColor: mt.chipFill
+        fillColor: Theme.chipFill
 
         // A GridLayout so it can be a row or a column (100 columns is
         // "all in one row"). The keys themselves are UtilKeys.qml.
@@ -228,8 +221,6 @@ Item {
             anchors.centerIn: parent
             visible: !root.compact
             src: root
-            tips: true
-            barPosition: root.barPosition
             columns: root.vertical ? 1 : 100
         }
 
@@ -239,8 +230,6 @@ Item {
             anchors.centerIn: parent
             visible: root.compact
             label: "Utility keys"
-            tip: true
-            barPosition: root.barPosition
             icon: "construction"
             active: root.popupOpen
             onClicked: root.toggleRequested()

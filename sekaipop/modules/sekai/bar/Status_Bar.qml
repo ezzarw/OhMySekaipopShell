@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import QtQuick.Layouts
 import qs.modules.common
 import qs.modules.common.widgets
@@ -20,9 +19,6 @@ import qs.modules.common.widgets
 // is rarely exactly as wide as "Workspace 1").
 Item {
     id: status_Bar
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
 
     // Which modules to show, by name: { weather: false, ... }. Anything not
     // named is shown. Bar.qml fills it from the Settings Panel's Bar page
@@ -63,7 +59,7 @@ Item {
     // Gap between stacked widgets on a standing bar. (Every pill has a 4px
     // hard shadow under it, so this reads as about 12 between the faces.)
     // (Capsule: the 4 px of shadow room under a pill plus this reads as the same 6 as between its dots.)
-    readonly property real vGap: status_Bar.capsule ? mt.capGap - mt.shadowOffset : 8
+    readonly property real vGap: status_Bar.capsule ? Theme.capGap - Theme.shadowOffset : 8
 
     // A standing bar has a lot to stack. On a short screen (this is the
     // bar's own length, in design pixels, so it already accounts for the
@@ -185,20 +181,6 @@ Item {
     readonly property Item utilToggle: utilKeys.toggleItem
     readonly property Item utilSource: utilKeys
 
-    // Plugins' entries (PluginBarItem.qml), fed by Bar.qml: [{ key: "plugin:<id>", st }],
-    // one per plugin with `bar` in its manifest, its PluginState as plain data. Where each
-    // sits comes from `layout` like any module; whether it shows, from `modules`.
-    property var pluginEntries: []
-    // The key of the plugin whose popup is open ("" = none), from Bar.qml.
-    property string pluginPopupOpen: ""
-    // key -> its PluginBarItem, as the Instantiator below makes them.
-    property var pluginItems: ({})
-
-    // The entry a plugin's popup grows out of (Bar.qml), or null.
-    function pluginToggle(key) {
-        return status_Bar.pluginItems[key] ?? null
-    }
-
     // This monitor's scale (1 = design size), fed by Bar.qml (the tray button
     // snaps its arrow to whole device pixels with it).
     property real scaleValue: 1
@@ -260,7 +242,7 @@ Item {
     // gap minus that; the badges get that much extra margin back (see below),
     // and every zone uses the same 7.
     // (Capsule: a plain 6 between neighbours, the same as between its dots.)
-    readonly property real zoneGap: status_Bar.capsule ? mt.capGap : 10 - badges.neighborShift
+    readonly property real zoneGap: status_Bar.capsule ? Theme.capGap : 10 - badges.neighborShift
 
     // The bar's look (BarStyleService.qml, fed by Bar.qml):
     //   0 Float        rounded, outlined, inset from the screen edges
@@ -294,7 +276,7 @@ Item {
     property bool batteryLow: false
 
     // Keyboard layout code ("EN", "RU", ...), empty when there's only
-    // one layout configured (see KeyboardLayoutService.code).
+    // one layout configured (see Bar.qml's xkbLayoutCode).
     property string keyboardLayoutCode: ""
 
     // Fed by WeatherSource.qml via Bar.qml. "--" until the first fetch
@@ -309,7 +291,6 @@ Item {
 
     // Privacy (PrivacyService via Bar.qml): who has the microphone / the screen.
     property bool privacyMic: false
-    property bool privacyAudio: false
     property bool privacyScreen: false
     property string privacyDetail: ""
 
@@ -419,8 +400,7 @@ Item {
         case "date": return [dateIndicator]
         case "clock": return [clockButton]
         }
-        const p = status_Bar.pluginItems[id]
-        return p ? [p] : []
+        return []
     }
 
     // How wide an item is as the layout sees it. (The layout's own result is
@@ -481,8 +461,6 @@ Item {
     signal discordDeafenRequested()
     signal discordAuthorizeRequested()
     signal discordPanelRequested()
-    // A plugin's entry was clicked (the left button): open or close its popup.
-    signal pluginClicked(string key)
 
     // The pale ring between the navy outline and the white fill —
     // sampled straight from the old status_Bar_BG.png export (it's
@@ -490,17 +468,17 @@ Item {
     // Values now live on Theme (colOuterRing/outerRingWidth) so Dock.qml
     // can match this exact look; kept as local aliases here so nothing
     // else in this file has to change.
-    readonly property color bgRingColor: mt.surfaceRing
-    readonly property real bgRingWidth: mt.outerRingWidth
+    readonly property color bgRingColor: Theme.surfaceRing
+    readonly property real bgRingWidth: Theme.outerRingWidth
 
     // Corner radius and how far the background reaches past the left and
     // right edges, per style. Both glide between styles instead of
     // snapping. Straight: radius 0, and the background is pushed out by
     // outline + ring (+1 so no seam shows) so the side outline and ring
     // land off screen and only the top and bottom edges are seen.
-    property real bgRadius: status_Bar.barStyle === 0 ? mt.radiusOuter : 0
+    property real bgRadius: status_Bar.barStyle === 0 ? Theme.radiusOuter : 0
     property real bgBleed: status_Bar.barStyle === 1
-        ? mt.borderWidth + status_Bar.bgRingWidth + 1 : 0
+        ? Theme.borderWidth + status_Bar.bgRingWidth + 1 : 0
 
     Behavior on bgRadius {
         NumberAnimation { duration: 180; easing.type: Easing.OutQuad }
@@ -527,12 +505,12 @@ Item {
         Rectangle {
             id: bgShadow
             anchors.fill: parent
-            anchors.topMargin: mt.shadowOffset - (status_Bar.vertical ? status_Bar.bgBleed : 0)
+            anchors.topMargin: Theme.shadowOffset - (status_Bar.vertical ? status_Bar.bgBleed : 0)
             anchors.bottomMargin: status_Bar.vertical ? -status_Bar.bgBleed : 0
             anchors.leftMargin: status_Bar.vertical ? 0 : -status_Bar.bgBleed
             anchors.rightMargin: status_Bar.vertical ? 0 : -status_Bar.bgBleed
             radius: status_Bar.bgRadius
-            color: mt.lineShadow
+            color: Theme.lineShadow
         }
 
         // The face: navy outline, then the pale ring, then white fill —
@@ -542,21 +520,21 @@ Item {
             id: bgFace
             anchors.fill: parent
             anchors.topMargin: status_Bar.vertical ? -status_Bar.bgBleed : 0
-            anchors.bottomMargin: mt.shadowOffset - (status_Bar.vertical ? status_Bar.bgBleed : 0)
+            anchors.bottomMargin: Theme.shadowOffset - (status_Bar.vertical ? status_Bar.bgBleed : 0)
             anchors.leftMargin: status_Bar.vertical ? 0 : -status_Bar.bgBleed
             anchors.rightMargin: status_Bar.vertical ? 0 : -status_Bar.bgBleed
             radius: status_Bar.bgRadius
             color: status_Bar.bgRingColor
-            border.width: mt.borderWidth
-            border.color: mt.line
+            border.width: Theme.borderWidth
+            border.color: Theme.line
         }
 
         Rectangle {
             id: bgFill
             anchors.fill: bgFace
-            anchors.margins: mt.borderWidth + status_Bar.bgRingWidth
-            radius: Math.max(0, status_Bar.bgRadius - mt.borderWidth - status_Bar.bgRingWidth)
-            color: mt.surface
+            anchors.margins: Theme.borderWidth + status_Bar.bgRingWidth
+            radius: Math.max(0, status_Bar.bgRadius - Theme.borderWidth - status_Bar.bgRingWidth)
+            color: Theme.surface
         }
     }
 
@@ -576,28 +554,28 @@ Item {
 
         Rectangle {
             x: 0
-            y: mt.capShadowDy
+            y: Theme.capShadowDy
             width: parent.width
-            height: parent.height - mt.capShadowDy
+            height: parent.height - Theme.capShadowDy
             radius: Math.min(width, height) / 2
-            color: mt.capShade
+            color: Theme.capShade
             antialiasing: true
         }
 
         Rectangle {
             id: capFace
             width: parent.width
-            height: parent.height - mt.capShadowDy
+            height: parent.height - Theme.capShadowDy
             radius: Math.min(width, height) / 2
-            color: mt.capRim
+            color: Theme.capRim
             antialiasing: true
         }
 
         Rectangle {
             anchors.fill: capFace
-            anchors.margins: mt.capRimWidth
+            anchors.margins: Theme.capRimWidth
             radius: Math.min(width, height) / 2
-            color: mt.capBody
+            color: Theme.capBody
             antialiasing: true
         }
     }
@@ -610,16 +588,16 @@ Item {
         // Capsule: the rim plus 7 each side, and the shadow's 3 px off the bottom so the
         // pills centre on the rimmed bar, not on bar + shadow.
         anchors.leftMargin: status_Bar.vertical ? 0
-            : (status_Bar.capsule ? mt.capRimWidth + mt.capPadX : mt.barFloatInset)
+            : (status_Bar.capsule ? Theme.capRimWidth + Theme.capPadX : Theme.barFloatInset)
         anchors.rightMargin: status_Bar.vertical ? 0
-            : (status_Bar.capsule ? mt.capRimWidth + mt.capPadX : mt.barFloatInset)
+            : (status_Bar.capsule ? Theme.capRimWidth + Theme.capPadX : Theme.barFloatInset)
         anchors.topMargin: status_Bar.vertical
-            ? (status_Bar.capsule ? mt.capRimWidth + mt.capVPadY : mt.barFloatInset) : 0
+            ? (status_Bar.capsule ? Theme.capRimWidth + Theme.capVPadY : Theme.barFloatInset) : 0
         // (Capsule, standing: the last pill brings 4 px of shadow room of its own, the bar's shadow is
         // 3, so the margin is one less than the top's.)
         anchors.bottomMargin: status_Bar.vertical
-            ? (status_Bar.capsule ? mt.capRimWidth + mt.capVPadY - 1 : mt.barFloatInset)
-            : (status_Bar.capsule ? mt.capShadowDy : 0)
+            ? (status_Bar.capsule ? Theme.capRimWidth + Theme.capVPadY - 1 : Theme.barFloatInset)
+            : (status_Bar.capsule ? Theme.capShadowDy : 0)
 
         // ===== the three zones =====
 
@@ -699,7 +677,7 @@ Item {
             // bar shows ActiveWindowKey (just below) instead.
             visible: !status_Bar.vertical && status_Bar.shows("activeWindow")
             Layout.alignment: status_Bar.crossAlign
-            cornerRadius: mt.radiusBadge
+            cornerRadius: Theme.radiusBadge
             ringWidth: 5
 
             // Nothing focused on this bar's workspace (empty
@@ -729,8 +707,8 @@ Item {
                     Math.max(awLine1.implicitWidth, awLine2.visible ? awLine2.implicitWidth : 0) + (status_Bar.capsule ? 20 : 30)))
             transform: Translate { y: status_Bar.liftY }
             fillGradient: Gradient {
-                GradientStop { position: 0.0; color: mt.accentMint }
-                GradientStop { position: 1.0; color: mt.accentCyan }
+                GradientStop { position: 0.0; color: Theme.accentMint }
+                GradientStop { position: 1.0; color: Theme.accentCyan }
             }
 
             Behavior on implicitWidth {
@@ -762,12 +740,12 @@ Item {
                     lineHeightMode: Text.FixedHeight
                     lineHeight: Math.round(font.pixelSize * 1.25)
                     text: activeWindow.line1.replace(/\s+/g, " ")
-                    color: status_Bar.capsule ? mt.capInk : mt.colBorder
-                    font.family: mt.fontFamily
-                    font.pixelSize: status_Bar.capsule ? mt.fontSizeInfo
-                        : (activeWindow.hasWindow ? mt.fontSizeTitle : mt.fontSizeIdle)
+                    color: status_Bar.capsule ? Theme.capInk : Theme.colBorder
+                    font.family: Theme.fontFamily
+                    font.pixelSize: status_Bar.capsule ? Theme.fontSizeInfo
+                        : (activeWindow.hasWindow ? Theme.fontSizeTitle : Theme.fontSizeIdle)
                     font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
+                    font.styleName: Theme.fontStyleBold
                 }
 
                 Text {
@@ -785,9 +763,9 @@ Item {
                     // (Capsule: one line, the app; the title is in the media / window popups.)
                     visible: activeWindow.line2 !== "" && !status_Bar.capsule
                     text: activeWindow.line2.replace(/\s+/g, " ")
-                    color: mt.colSubText
-                    font.family: mt.fontFamily
-                    font.pixelSize: mt.fontSizeSub
+                    color: Theme.colSubText
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeSub
                     font.weight: Font.Medium
                 }
             }
@@ -869,7 +847,6 @@ Item {
             vertical: status_Bar.vertical
             barPosition: status_Bar.barPosition
             micLive: status_Bar.privacyMic && status_Bar.shows("privacy")
-            audioLive: status_Bar.privacyAudio && status_Bar.shows("privacy")
             screenLive: status_Bar.privacyScreen && status_Bar.shows("privacy")
             detailText: status_Bar.privacyDetail
         }
@@ -942,7 +919,6 @@ Item {
             vertical: status_Bar.vertical
             compact: status_Bar.utilFlyout
             popupOpen: status_Bar.utilPopupOpen
-            barPosition: status_Bar.barPosition
             onToggleRequested: status_Bar.utilClicked()
             Layout.alignment: status_Bar.crossAlign
             onWallpapersRequested: status_Bar.wallpapersToggleRequested()
@@ -960,7 +936,6 @@ Item {
             transform: Translate { y: status_Bar.liftY }
             cpuPercent: status_Bar.cpuPercent
             memPercent: status_Bar.memPercent
-            barPosition: status_Bar.barPosition
             onClicked: status_Bar.resourcesClicked()
         }
 
@@ -1003,7 +978,6 @@ Item {
             percentage: status_Bar.batteryPercentage
             isCharging: status_Bar.batteryCharging
             isLow: status_Bar.batteryLow
-            barPosition: status_Bar.barPosition
             onClicked: status_Bar.batteryClicked()
         }
 
@@ -1017,7 +991,6 @@ Item {
             Layout.alignment: status_Bar.crossAlign
             transform: Translate { y: status_Bar.liftY }
             layoutCode: status_Bar.keyboardLayoutCode
-            barPosition: status_Bar.barPosition
             onClicked: status_Bar.keyboardLayoutClicked()
         }
 
@@ -1031,7 +1004,6 @@ Item {
             transform: Translate { y: status_Bar.liftY }
             count: status_Bar.notificationCount
             doNotDisturb: status_Bar.notificationsMuted
-            barPosition: status_Bar.barPosition
             onClicked: status_Bar.notificationsToggleRequested()
         }
 
@@ -1091,44 +1063,7 @@ Item {
             transform: Translate { y: status_Bar.liftY }
             text: status_Bar.weatherTemperature
             iconName: status_Bar.weatherIconName
-            barPosition: status_Bar.barPosition
             onClicked: status_Bar.weatherClicked()
-        }
-
-        // The plugins' entries: one per plugin with a bar entry, each placed in its zone and
-        // slot like the pills above. (An Instantiator, not a Repeater: each entry is parented
-        // to its own zone, which a Repeater's delegates must not be.)
-        Instantiator {
-            model: status_Bar.pluginEntries
-
-            delegate: PluginBarItem {
-                required property var modelData
-                key: modelData.key
-                st: modelData.st
-                parent: status_Bar.zoneItem(modelData.key)
-                Layout.row: status_Bar.vertical ? status_Bar.slotOf(modelData.key) : 0
-                Layout.column: status_Bar.vertical ? 0 : status_Bar.slotOf(modelData.key)
-                Layout.alignment: status_Bar.crossAlign
-                transform: Translate { y: status_Bar.liftY }
-                enabledHere: status_Bar.shows(modelData.key) && !status_Bar.tighterV
-                vertical: status_Bar.vertical
-                barPosition: status_Bar.barPosition
-                popupOpen: status_Bar.pluginPopupOpen === modelData.key
-                onClicked: status_Bar.pluginClicked(modelData.key)
-            }
-
-            onObjectAdded: (index, object) => {
-                const m = Object.assign({}, status_Bar.pluginItems)
-                m[object.key] = object
-                status_Bar.pluginItems = m
-            }
-
-            onObjectRemoved: (index, object) => {
-                const m = Object.assign({}, status_Bar.pluginItems)
-                if (m[object.key] === object)
-                    delete m[object.key]
-                status_Bar.pluginItems = m
-            }
         }
 
         // Today's date; click opens the calendar dropdown
@@ -1143,7 +1078,6 @@ Item {
             Layout.alignment: status_Bar.crossAlign
             transform: Translate { y: status_Bar.liftY }
             text: status_Bar.dateText
-            barPosition: status_Bar.barPosition
             onClicked: status_Bar.dateClicked()
         }
 
@@ -1164,12 +1098,12 @@ Item {
             Pill {
                 id: clockPill
                 anchors.fill: parent
-                cornerRadius: mt.radiusBadge
-                fillColor: mt.chipFill
+                cornerRadius: Theme.radiusBadge
+                fillColor: Theme.chipFill
                 ringWidth: 6   // the bar's pills all share the Utility pill's ring
                 // Standing bar: "09:05" over "PM", so it's two lines tall.
                 implicitWidth: status_Bar.vertical ? clockPill.barVWidth : cLabel.implicitWidth + (status_Bar.capsule ? 20 : 28)
-                implicitHeight: status_Bar.vertical ? clockColumn.implicitHeight + (clockPill.capsule ? 16 : 24) : mt.pillHeight + mt.shadowOffset
+                implicitHeight: status_Bar.vertical ? clockColumn.implicitHeight + (clockPill.capsule ? 16 : 24) : Theme.pillHeight + Theme.shadowOffset
 
                 Column {
                     id: clockColumn
@@ -1182,11 +1116,11 @@ Item {
                             required property string modelData
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: modelData
-                            color: mt.chipInk
-                            font.family: mt.fontFamily
-                            font.pixelSize: mt.fontSizeInfo
+                            color: Theme.chipInk
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.fontSizeInfo
                             font.weight: Font.ExtraBold
-                            font.styleName: mt.fontStyleBold
+                            font.styleName: Theme.fontStyleBold
                         }
                     }
                 }
@@ -1196,11 +1130,11 @@ Item {
                     visible: !status_Bar.vertical
                     anchors.centerIn: parent
                     text: status_Bar.clockText
-                    color: mt.chipInk
-                    font.family: mt.fontFamily
-                    font.pixelSize: status_Bar.capsule ? mt.capClockSize : mt.fontSizeInfo
+                    color: Theme.chipInk
+                    font.family: Theme.fontFamily
+                    font.pixelSize: status_Bar.capsule ? Theme.capClockSize : Theme.fontSizeInfo
                     font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
+                    font.styleName: Theme.fontStyleBold
                 }
             }
         }

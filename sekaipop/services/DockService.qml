@@ -105,25 +105,8 @@ Singleton {
     property var holders: ({})
     readonly property bool wanted: Object.keys(root.holders).length > 0
 
-    // Each dock that is in smart-hide mode holds a key while it is. The key is the
-    // dock window's own (newHoldKey), never one it shares with another dock: keyed by
-    // monitor, a dock rebuilt on the same monitor (the shell builds it twice at startup)
-    // found the key already held and skipped its own claim, and the old dock let go of it
-    // on its way out. With nobody holding, the window list was never asked for again and
-    // window events were ignored, so Smart hide stayed on whatever it had last seen, or on
-    // nothing at all: the dock stood over a maximized window (issue #116).
-    property int keysGiven: 0
-
-    // A key for a new holder, unique for the life of the shell. Call it once, when the
-    // holder is built (not from a binding: it counts up).
-    function newHoldKey(prefix) {
-        root.keysGiven += 1
-        return prefix + "#" + root.keysGiven
-    }
-
+    // Each dock that is in smart-hide mode holds a key while it is.
     function hold(key, on) {
-        if (!key)
-            return
         const has = key in root.holders
         if (has === on)
             return
@@ -137,6 +120,9 @@ Singleton {
 
     property var clients: []
     property var monitors: []
+
+    // Revision counter to trigger reactive bindings in Dock.qml when clients/monitors update
+    property int revision: 0
 
     // The first windows list AND monitors list have come back. Until then `covers` has
     // nothing to go on (it says "nothing is in the way"), so Smart hide waits for this at
@@ -173,9 +159,12 @@ Singleton {
     property bool again: false
 
     function afterFetch() {
-        if (root.again && !getClients.running && !getMonitors.running) {
-            root.again = false
-            root.refresh()
+        if (!getClients.running && !getMonitors.running) {
+            root.revision++
+            if (root.again) {
+                root.again = false
+                root.refresh()
+            }
         }
     }
 
@@ -190,6 +179,11 @@ Singleton {
             if (event.name === "openlayer" || event.name === "closelayer" || event.name === "screencast")
                 return
             debounce.restart()
+        }
+
+        function onFocusedWorkspaceChanged() {
+            if (root.wanted)
+                debounce.restart()
         }
     }
 
@@ -244,9 +238,11 @@ Singleton {
                 break
             }
         }
-        if (!mon || !mon.activeWorkspace)
+        if (!mon)
             return false
-        const ws = mon.activeWorkspace.id
+        const qMon = (Hyprland.monitors && Hyprland.monitors.values)
+            ? Hyprland.monitors.values.find(m => m.name === screenName) : null
+        const ws = qMon?.activeWorkspace?.id ?? mon.activeWorkspace?.id ?? Hyprland.focusedWorkspace?.id ?? 1
         for (const c of root.clients) {
             if (c.mapped === false || c.hidden === true)
                 continue

@@ -20,7 +20,16 @@ SettingsPage {
     // ===== keyboard layouts =====
     // kb_layout is a comma list ("us,ru"); the first is the one you start on. The
     // bar's layout key (and the key combo below) switch between them.
-    readonly property var commonLayouts: KeyboardLayoutService.commonLayouts
+    readonly property var commonLayouts: [
+        { id: "us", label: "English (US)" }, { id: "gb", label: "English (UK)" },
+        { id: "ph", label: "Filipino" }, { id: "es", label: "Spanish" },
+        { id: "fr", label: "French" }, { id: "de", label: "German" },
+        { id: "it", label: "Italian" }, { id: "pt", label: "Portuguese" },
+        { id: "br", label: "Brazilian" }, { id: "ru", label: "Russian" },
+        { id: "ua", label: "Ukrainian" }, { id: "tr", label: "Turkish" },
+        { id: "jp", label: "Japanese" }, { id: "kr", label: "Korean" },
+        { id: "ara", label: "Arabic" }
+    ]
     readonly property var activeLayouts: HyprlandSettings.str("input.kb_layout", "us")
         .split(",").map(c => c.trim()).filter(c => c.length > 0)
     // The common ones, then any other layout that is already on (so it can be turned off).
@@ -128,8 +137,8 @@ SettingsPage {
                 width: parent.width
                 wrapMode: Text.WordWrap
                 text: "Changes apply now, but Hyprland forgets them on its next reload until hyprland.lua loads the override file. Add this line to it once:"
-                color: mt.pInk
-                font.family: mt.fontFamily
+                color: Theme.pInk
+                font.family: Theme.fontFamily
                 font.pixelSize: 17
             }
 
@@ -137,14 +146,14 @@ SettingsPage {
                 width: codeText.implicitWidth + 28
                 height: 36
                 radius: 18
-                color: mt.pSurfaceDivider
+                color: Theme.pSurfaceDivider
                 antialiasing: true
 
                 Text {
                     id: codeText
                     anchors.centerIn: parent
                     text: page.linkLine
-                    color: mt.pInk
+                    color: Theme.pInk
                     font.family: "monospace"
                     font.pixelSize: 16
                 }
@@ -511,8 +520,8 @@ SettingsPage {
                 : (ScrollOverviewService.loading
                    ? "Loading the ScrollOverview plugin (hyprpm reload)..."
                    : "The ScrollOverview plugin is not loaded in Hyprland (the shell already tried hyprpm reload), so your overview key opens the film strip for now. Install and enable it once, then press Check again:")
-            color: mt.pInk
-            font.family: mt.fontFamily
+            color: Theme.pInk
+            font.family: Theme.fontFamily
             font.pixelSize: 17
         }
 
@@ -523,7 +532,7 @@ SettingsPage {
             maximumLineCount: 4
             elide: Text.ElideRight
             text: "hyprpm said: " + ScrollOverviewService.loadLog
-            color: mt.pInk
+            color: Theme.pInk
             opacity: 0.7
             font.family: "monospace"
             font.pixelSize: 13
@@ -534,7 +543,7 @@ SettingsPage {
             width: page.fullWidth
             height: installText.implicitHeight + 22
             radius: 18
-            color: mt.pSurfaceDivider
+            color: Theme.pSurfaceDivider
             antialiasing: true
 
             Text {
@@ -546,7 +555,7 @@ SettingsPage {
                 anchors.rightMargin: 16
                 wrapMode: Text.WrapAnywhere
                 text: overviewCard.installLine
-                color: mt.pInk
+                color: Theme.pInk
                 font.family: "monospace"
                 font.pixelSize: 14
             }
@@ -622,8 +631,8 @@ SettingsPage {
             text: DisplayService.confirming
                 ? "Keep these display settings? If you don't answer, the screens go back to how they were in " + DisplayService.secondsLeft + " s."
                 : "Change what you need (move, resize, switch screens on or off), then press Apply. You get " + DisplayService.confirmSeconds + " seconds to keep it before it goes back, so a wrong mode can't leave you with a black screen."
-            color: DisplayService.confirming ? mt.pInk : mt.pInkSub
-            font.family: mt.fontFamily
+            color: DisplayService.confirming ? Theme.pInk : Theme.pInkSub
+            font.family: Theme.fontFamily
             font.pixelSize: 16
             font.weight: DisplayService.confirming ? Font.ExtraBold : Font.Normal
         }
@@ -633,8 +642,8 @@ SettingsPage {
             width: displayCard.innerWidth
             wrapMode: Text.WordWrap
             text: "Drag a screen to move it. It snaps to the edges of the others and can't sit on top of one."
-            color: mt.pInkSub
-            font.family: mt.fontFamily
+            color: Theme.pInkSub
+            font.family: Theme.fontFamily
             font.pixelSize: 16
         }
 
@@ -649,8 +658,8 @@ SettingsPage {
             width: displayCard.innerWidth
             wrapMode: Text.WordWrap
             text: cut.join(", ") + (cut.length > 1 ? " don't" : " doesn't") + " touch the other screens, so the pointer can't get there. Drag it against an edge."
-            color: mt.pInk
-            font.family: mt.fontFamily
+            color: Theme.pInk
+            font.family: Theme.fontFamily
             font.pixelSize: 16
             font.weight: Font.ExtraBold
         }
@@ -680,11 +689,11 @@ SettingsPage {
                     width: parent.width
                     elide: Text.ElideRight
                     text: scr.modelData + (scr.d && scr.d.desc !== "" ? "  \u00b7  " + scr.d.desc : "")
-                    color: mt.pInk
-                    font.family: mt.fontFamily
+                    color: Theme.pInk
+                    font.family: Theme.fontFamily
                     font.pixelSize: 19
                     font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
+                    font.styleName: Theme.fontStyleBold
                 }
 
                 SettingToggle {
@@ -699,8 +708,8 @@ SettingsPage {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     text: scr.d ? "Sits at " + scr.d.x + ", " + scr.d.y + " px  \u00b7  takes " + Math.round(DisplayService.sizeOf(scr.d).w) + " \u00d7 " + Math.round(DisplayService.sizeOf(scr.d).h) : ""
-                    color: mt.pInkSub
-                    font.family: mt.fontFamily
+                    color: Theme.pInkSub
+                    font.family: Theme.fontFamily
                     font.pixelSize: 15
                 }
 
@@ -795,8 +804,8 @@ SettingsPage {
             width: kbCard.innerWidth
             wrapMode: Text.WordWrap
             text: "Pick every layout you type in. With two or more, a layout key appears on the bar: click it to switch. The first one you pick is the one you start on."
-            color: mt.pInkSub
-            font.family: mt.fontFamily
+            color: Theme.pInkSub
+            font.family: Theme.fontFamily
             font.pixelSize: 16
         }
 
@@ -928,17 +937,6 @@ SettingsPage {
             label: "Keys wake screen"
             checked: HyprlandSettings.bool("misc.key_press_enables_dpms")
             onToggled: page.flip("misc.key_press_enables_dpms")
-        }
-    }
-
-    SectionCard {
-        title: "Keybinds"
-
-        SettingAction {
-            icon: "keyboard"
-            label: "Keybinds"
-            detail: "See and change every shortcut"
-            onActivated: if (page.host) page.host.keybindsRequested()
         }
     }
 

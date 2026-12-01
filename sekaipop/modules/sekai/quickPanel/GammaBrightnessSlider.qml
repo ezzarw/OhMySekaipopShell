@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.sekai.phone
@@ -21,9 +20,6 @@ import qs.modules.sekai.phone
 // back out through `gammaMoved` / `brightnessMoved`.
 Item {
     id: root
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
 
     property real gamma: 100        // 0-100 (100 = unchanged)
     property real brightness: 100   // 0-100
@@ -55,7 +51,7 @@ Item {
     readonly property real shownGamma: dragging && dragGamma >= 0 ? dragGamma : gamma
     readonly property real shownBrightness: dragging && dragBrightness >= 0 ? dragBrightness : brightness
 
-    readonly property color ink: mt.pInk
+    readonly property color ink: Theme.pInk
     readonly property color inkSub: Qt.rgba(ink.r, ink.g, ink.b, 0.667)
 
     // ===== headers =====
@@ -80,10 +76,10 @@ Item {
             y: (32 - height) / 2
             text: Math.round(root.shownGamma) + "%"
             color: root.ink
-            font.family: mt.fontFamily
+            font.family: Theme.fontFamily
             font.pixelSize: 17
             font.weight: Font.ExtraBold
-            font.styleName: mt.fontStyleBold
+            font.styleName: Theme.fontStyleBold
         }
     }
 
@@ -108,10 +104,10 @@ Item {
             y: (32 - height) / 2
             text: Math.round(root.shownBrightness) + "%"
             color: root.ink
-            font.family: mt.fontFamily
+            font.family: Theme.fontFamily
             font.pixelSize: 17
             font.weight: Font.ExtraBold
-            font.styleName: mt.fontStyleBold
+            font.styleName: Theme.fontStyleBold
         }
     }
 
@@ -123,7 +119,7 @@ Item {
         width: root.trackWidth
         height: 14
         radius: 7
-        color: mt.pSurfaceDivider
+        color: Theme.pSurfaceDivider
         antialiasing: true
 
         // gamma's stretch
@@ -134,8 +130,8 @@ Item {
             antialiasing: true
             gradient: Gradient {
                 orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: mt.accentMint }
-                GradientStop { position: 1.0; color: mt.accentCyan }
+                GradientStop { position: 0.0; color: Theme.accentMint }
+                GradientStop { position: 1.0; color: Theme.accentCyan }
             }
             Behavior on width {
                 enabled: !root.dragging
@@ -152,8 +148,8 @@ Item {
             antialiasing: true
             gradient: Gradient {
                 orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: mt.accentMint }
-                GradientStop { position: 1.0; color: mt.accentCyan }
+                GradientStop { position: 0.0; color: Theme.accentMint }
+                GradientStop { position: 1.0; color: Theme.accentCyan }
             }
             Behavior on width {
                 enabled: !root.dragging

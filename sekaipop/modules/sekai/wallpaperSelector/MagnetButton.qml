@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
 
@@ -10,9 +9,6 @@ import qs.modules.common.widgets
 // pink dot (`badge`) means "something's waiting" (used on Refresh).
 Item {
     id: root
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
 
     property string icon: ""
     property string label: ""       // tooltip
@@ -29,12 +25,12 @@ Item {
 
     // hard shadow
     Rectangle {
-        x: mt.shadowOffset - 1 - root.press
-        y: mt.shadowOffset - 1 - root.press
+        x: Theme.shadowOffset - 1 - root.press
+        y: Theme.shadowOffset - 1 - root.press
         width: root.width
         height: root.height
         radius: width / 2
-        color: mt.lineShadow
+        color: Theme.lineShadow
         antialiasing: true
     }
 
@@ -45,9 +41,9 @@ Item {
         width: root.width
         height: root.height
         radius: width / 2
-        color: root.hot && !root.active ? mt.colHoverTint : "#ffffff"
-        border.width: mt.borderWidth
-        border.color: mt.line
+        color: root.hot && !root.active ? Theme.colHoverTint : "#ffffff"
+        border.width: Theme.borderWidth
+        border.color: Theme.line
         antialiasing: true
 
         Behavior on color { ColorAnimation { duration: 100 } }
@@ -61,8 +57,8 @@ Item {
             antialiasing: true
             gradient: Gradient {
                 orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: mt.accentCyan }
-                GradientStop { position: 1.0; color: mt.accentMint }
+                GradientStop { position: 0.0; color: Theme.accentCyan }
+                GradientStop { position: 1.0; color: Theme.accentMint }
             }
         }
 
@@ -71,7 +67,7 @@ Item {
             name: root.icon
             size: 24
             weight: 550
-            color: mt.colBorder
+            color: Theme.colBorder
         }
 
         Rectangle {
@@ -83,7 +79,7 @@ Item {
             radius: 7.5
             color: ScrapbookTheme.accentPink
             border.width: 3
-            border.color: mt.line
+            border.color: Theme.line
             antialiasing: true
         }
     }
@@ -95,7 +91,7 @@ Item {
         width: tipText.implicitWidth + 22
         height: 26
         radius: 8
-        color: mt.colBorder
+        color: Theme.colBorder
         opacity: root.hot && root.label !== "" ? 1 : 0
         visible: opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: 120 } }
@@ -105,8 +101,8 @@ Item {
             anchors.centerIn: parent
             text: root.label
             color: "#ffffff"
-            font.family: mt.fontFamily
-            font.styleName: mt.fontStyleBold
+            font.family: Theme.fontFamily
+            font.styleName: Theme.fontStyleBold
             font.weight: Font.ExtraBold
             font.pixelSize: 12
         }

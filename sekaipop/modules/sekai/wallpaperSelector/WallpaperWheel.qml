@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import Quickshell.Widgets
 import qs.services
 import qs.modules.common
@@ -46,15 +45,10 @@ import qs.modules.sekai.phone
 Item {
     id: root
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
-
     clip: true
 
     // ===== given by WallpaperFace.qml =====
-    // [{ fileName, filePath, ... }] in the order shown (what the search lets through). On
-    // Wallhaven an entry also has `wh` (its thumbnail is online) and an empty filePath until
-    // it is downloaded; the set keys then go through WallpaperFace.setFromWheel.
+    // [{ fileName, filePath, ... }] in the order shown (what the search lets through).
     property var items: []
     // The applied picture of the side being marked, and the other side's.
     property string currentPath: ""
@@ -87,11 +81,7 @@ Item {
 
     // ===== the turn =====
     readonly property int count: root.items.length
-    // Wallhaven (WallpaperFace.qml) turns these off/on: its list is open-ended (more pages
-    // come as you reach the end), so it neither wraps round nor starts over when it grows.
-    property bool allowWrap: true
-    property bool keepOnGrow: false
-    readonly property bool wrapping: root.allowWrap && root.count >= 7
+    readonly property bool wrapping: root.count >= 7
 
     // The wheel's turn, in pictures: the picture whose place in the list is
     // `pos` is at the very top. Not wrapped, so it keeps counting up as the
@@ -134,9 +124,9 @@ Item {
             root.syncShown()
     }
 
-    readonly property color markA: root.lockMode ? LockPalette.mint : mt.accentCyan
-    readonly property color markColor: root.lockMode ? LockPalette.pink : mt.accentMint
-    readonly property color otherColor: root.lockMode ? mt.accentCyan : LockPalette.pink
+    readonly property color markA: root.lockMode ? LockPalette.mint : Theme.accentCyan
+    readonly property color markColor: root.lockMode ? LockPalette.pink : Theme.accentMint
+    readonly property color otherColor: root.lockMode ? Theme.accentCyan : LockPalette.pink
 
     readonly property var tapeColors: [ScrapbookTheme.tapeTeal, ScrapbookTheme.tapeCoral,
                                        ScrapbookTheme.tapeMint, ScrapbookTheme.tapePink]
@@ -243,19 +233,10 @@ Item {
         root.turnTo(Math.round(root.pos + lead))
     }
 
-    // A new list (a search, a sort, a refresh) starts at its first picture. With keepOnGrow, a
-    // list that only grew (the same first picture, more of them: Wallhaven's next page) keeps
-    // the place it was at instead of spinning in again.
-    property string lastFirst: ""
-    property int lastLen: 0
+    // A new list (a search, a sort, a refresh) starts at its first picture.
     onItemsChanged: {
-        const first = root.count > 0 ? String(root.items[0].fileName || "") : ""
-        const grew = root.keepOnGrow && root.lastLen > 0 && first === root.lastFirst && root.count >= root.lastLen
-        root.lastFirst = first
-        root.lastLen = root.count
         root.syncShown()
-        if (!grew)
-            root.deal()
+        root.deal()
     }
 
     // ===== swing and rest =====
@@ -418,14 +399,14 @@ Item {
     // the band, then its two edges.
     Rectangle {
         // shadow
-        x: root.cx - root.wheelR - root.trackHalf + mt.shadowOffset - 1
-        y: root.pivotY - root.trackHalf + mt.shadowOffset
+        x: root.cx - root.wheelR - root.trackHalf + Theme.shadowOffset - 1
+        y: root.pivotY - root.trackHalf + Theme.shadowOffset
         width: 2 * (root.wheelR + root.trackHalf)
         height: 2 * (root.wheelR + root.trackHalf)
         radius: root.wheelR + root.trackHalf
         color: "transparent"
         border.width: 2 * root.trackHalf
-        border.color: mt.pLineShadow
+        border.color: Theme.pLineShadow
         antialiasing: true
     }
 
@@ -438,7 +419,7 @@ Item {
         radius: root.wheelR + root.trackHalf
         color: "transparent"
         border.width: 2 * root.trackHalf
-        border.color: mt.pSurface
+        border.color: Theme.pSurface
         antialiasing: true
     }
 
@@ -451,7 +432,7 @@ Item {
         radius: root.wheelR + root.trackHalf
         color: "transparent"
         border.width: 3
-        border.color: mt.pLine
+        border.color: Theme.pLine
         antialiasing: true
     }
 
@@ -464,7 +445,7 @@ Item {
         radius: root.wheelR - root.trackHalf + 3
         color: "transparent"
         border.width: 3
-        border.color: mt.pLine
+        border.color: Theme.pLine
         antialiasing: true
     }
 
@@ -488,8 +469,8 @@ Item {
             size: 12
             lit: Math.abs(beat.deg) < root.stepDeg * 0.75
             litColor: root.markColor
-            offColor: mt.pSurfaceHover
-            lineColor: mt.pLine
+            offColor: Theme.pSurfaceHover
+            lineColor: Theme.pLine
         }
     }
 
@@ -615,7 +596,7 @@ Item {
                     // turned clockwise by this much, the line that points straight
                     // down ends dx to the left; so the left wire (dx < 0) turns +
                     rotation: -Math.atan2(wire.dx, wire.endY) * 180 / Math.PI
-                    color: mt.pLine
+                    color: Theme.pLine
                     antialiasing: true
                 }
             }
@@ -627,7 +608,7 @@ Item {
                 width: root.cardW
                 height: root.cardH
                 radius: 22
-                color: mt.pLineShadow
+                color: Theme.pLineShadow
             }
 
             Rectangle {
@@ -638,9 +619,9 @@ Item {
                 width: root.cardW
                 height: root.cardH
                 radius: 22
-                color: mt.pSurface
+                color: Theme.pSurface
                 border.width: 5
-                border.color: Qt.tint(mt.pLine, Qt.rgba(mt.accentCyan.r, mt.accentCyan.g, mt.accentCyan.b, gon.glow))
+                border.color: Qt.tint(Theme.pLine, Qt.rgba(Theme.accentCyan.r, Theme.accentCyan.g, Theme.accentCyan.b, gon.glow))
 
                 Behavior on x {
                     NumberAnimation {
@@ -664,14 +645,13 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 11
                     radius: 11
-                    color: mt.pSurfaceHover
+                    color: Theme.pSurfaceHover
 
                     Image {
                         id: thumb
 
                         anchors.fill: parent
-                        // A Wallhaven result (WallpaperFace.qml's `wh`) has its thumbnail online.
-                        source: !gon.valid ? "" : (gon.entry && gon.entry.wh ? gon.entry.wh.thumb : WallpaperService.thumbUrl(gon.path))
+                        source: gon.valid ? WallpaperService.thumbUrl(gon.path) : ""
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                         sourceSize.width: Math.ceil((root.cardW - 22) * root.renderScale * 2)
@@ -704,7 +684,7 @@ Item {
                         visible: thumb.status !== Image.Ready
                         size: 56
                         name: gon.video ? "movie" : "image"
-                        color: mt.pInkSub
+                        color: Theme.pInkSub
                     }
 
                     // the further round, the paler
@@ -720,7 +700,7 @@ Item {
                         radius: 11
                         color: "transparent"
                         border.width: 2
-                        border.color: mt.pLine
+                        border.color: Theme.pLine
                         opacity: 0.35
                         antialiasing: true
                     }
@@ -733,15 +713,15 @@ Item {
                         width: 40
                         height: 40
                         radius: 20
-                        color: mt.pSurface
+                        color: Theme.pSurface
                         border.width: 3
-                        border.color: mt.pLine
+                        border.color: Theme.pLine
 
                         MaterialIcon {
                             anchors.centerIn: parent
                             size: 24
                             name: "play_arrow"
-                            color: mt.colBorder
+                            color: Theme.colBorder
                         }
                     }
                 }
@@ -764,7 +744,7 @@ Item {
                         radius: 31
                         color: "transparent"
                         border.width: 3
-                        border.color: mt.pLine
+                        border.color: Theme.pLine
                         antialiasing: true
                     }
                 }
@@ -778,7 +758,7 @@ Item {
                     height: 46
                     radius: 23
                     border.width: 3
-                    border.color: mt.pLine
+                    border.color: Theme.pLine
                     antialiasing: true
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
@@ -791,7 +771,7 @@ Item {
                         size: 28
                         name: "check"
                         weight: 700
-                        color: mt.colBorder
+                        color: Theme.colBorder
                     }
                 }
 
@@ -811,7 +791,7 @@ Item {
                         width: parent.width
                         height: parent.height
                         radius: 17
-                        color: mt.pLineShadow
+                        color: Theme.pLineShadow
                     }
 
                     Rectangle {
@@ -819,7 +799,7 @@ Item {
                         radius: 17
                         color: root.otherColor
                         border.width: 3
-                        border.color: mt.pLine
+                        border.color: Theme.pLine
                         antialiasing: true
 
                         Row {
@@ -833,17 +813,17 @@ Item {
                                 name: root.lockMode ? "desktop_windows" : "lock"
                                 size: 20
                                 weight: 650
-                                color: mt.colBorder
+                                color: Theme.colBorder
                             }
 
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: root.lockMode ? "Desktop" : "Lockscreen"
-                                color: mt.colBorder
-                                font.family: mt.fontFamily
+                                color: Theme.colBorder
+                                font.family: Theme.fontFamily
                                 font.pixelSize: 14
                                 font.weight: Font.ExtraBold
-                                font.styleName: mt.fontStyleBold
+                                font.styleName: Theme.fontStyleBold
                             }
                         }
                     }
@@ -874,7 +854,7 @@ Item {
                 size: 44
                 name: "star"
                 rotation: -14
-                color: mt.attributeColors[2]
+                color: Theme.attributeColors[2]
                 opacity: Math.max(0, 1 - gon.near * 2.4)
             }
 
@@ -885,10 +865,10 @@ Item {
                 width: 22
                 height: 22
                 radius: 11
-                color: Qt.tint(mt.pSurface, Qt.rgba(root.markColor.r, root.markColor.g, root.markColor.b,
+                color: Qt.tint(Theme.pSurface, Qt.rgba(root.markColor.r, root.markColor.g, root.markColor.b,
                                                        1 - Math.min(1, gon.near * 1.6)))
                 border.width: 3
-                border.color: mt.pLine
+                border.color: Theme.pLine
                 antialiasing: true
 
                 // the small round head of the bolt
@@ -897,7 +877,7 @@ Item {
                     width: 6
                     height: 6
                     radius: 3
-                    color: mt.pLine
+                    color: Theme.pLine
                 }
             }
 
@@ -1037,13 +1017,10 @@ Item {
     component Tag: Item {
         id: tag
 
-        // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-        readonly property var mt: Theme.of(QsWindow.window)
-
         property string text: ""
         property bool lit: false
-        property color litA: mt.accentMint
-        property color litB: mt.accentCyan
+        property color litA: Theme.accentMint
+        property color litB: Theme.accentCyan
 
         implicitWidth: tagKey.capW + 7
         implicitHeight: tagKey.capH + 4
@@ -1071,11 +1048,11 @@ Item {
 
                 anchors.centerIn: parent
                 text: tag.text
-                color: Qt.tint(mt.pInk, Qt.rgba(mt.colBorder.r, mt.colBorder.g, mt.colBorder.b, tagKey.litP))
-                font.family: mt.fontFamily
+                color: Qt.tint(Theme.pInk, Qt.rgba(Theme.colBorder.r, Theme.colBorder.g, Theme.colBorder.b, tagKey.litP))
+                font.family: Theme.fontFamily
                 font.pixelSize: 16
                 font.weight: Font.ExtraBold
-                font.styleName: mt.fontStyleBold
+                font.styleName: Theme.fontStyleBold
             }
         }
     }

@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
 
@@ -10,20 +9,11 @@ import qs.modules.common.widgets
 Item {
     id: root
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
-
     property string text: ""
 
     // True on a standing bar (left / right edge): "Mon, Sep 28" becomes
     // "Sep" over "28" (the weekday is in the calendar popup).
     property bool vertical: false
-
-    // Which edge the bar is on, so the hover tag opens towards the screen.
-    property string barPosition: "top"
-
-    // What the hover tag says.
-    readonly property string tipText: "Calendar: " + root.text
     readonly property var parts: root.text.replace(",", "").split(" ")
     readonly property string line1: root.parts.length >= 3 ? root.parts[1] : root.text
     readonly property string line2: root.parts.length >= 3 ? root.parts[2] : ""
@@ -36,14 +26,14 @@ Item {
     Pill {
         id: pill
         anchors.fill: parent
-        cornerRadius: mt.radiusBadge
-        fillColor: mt.chipFill
+        cornerRadius: Theme.radiusBadge
+        fillColor: Theme.chipFill
         pressed: area.pressed
         ringWidth: 6   // the bar's pills all share the Utility pill's ring
         implicitWidth: root.vertical ? pill.barVWidth : dateIcon.width + dateLabel.implicitWidth + (pill.capsule ? 26 : 34)
         implicitHeight: root.vertical
-            ? vcol.implicitHeight + (pill.capsule ? 4 : 2 * ringWidth) + 8 + mt.shadowOffset
-            : mt.pillHeight + mt.shadowOffset
+            ? vcol.implicitHeight + (pill.capsule ? 4 : 2 * ringWidth) + 8 + Theme.shadowOffset
+            : Theme.pillHeight + Theme.shadowOffset
 
         Column {
             id: vcol
@@ -56,11 +46,11 @@ Item {
                     required property string modelData
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: modelData
-                    color: mt.chipInk
-                    font.family: mt.fontFamily
-                    font.pixelSize: mt.fontSizeInfo
+                    color: Theme.chipInk
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSizeInfo
                     font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
+                    font.styleName: Theme.fontStyleBold
                 }
             }
         }
@@ -70,7 +60,7 @@ Item {
             visible: !root.vertical
             name: "calendar_month"
             size: 22
-            color: mt.chipInk
+            color: Theme.chipInk
             x: 10
             anchors.verticalCenter: parent.verticalCenter
         }
@@ -82,11 +72,11 @@ Item {
             anchors.leftMargin: 6
             anchors.verticalCenter: parent.verticalCenter
             text: root.text
-            color: mt.chipInk
-            font.family: mt.fontFamily
-            font.pixelSize: mt.fontSizeInfo
+            color: Theme.chipInk
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSizeInfo
             font.weight: Font.ExtraBold
-            font.styleName: mt.fontStyleBold
+            font.styleName: Theme.fontStyleBold
         }
     }
 
@@ -95,16 +85,7 @@ Item {
     MouseArea {
         id: area
         anchors.fill: parent
-        hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: root.clicked()
-    }
-
-    // The hover tag (BarTip.qml): what the popup behind the click would tell you, at a glance.
-    BarTip {
-        shown: area.containsMouse
-        pressed: area.pressed
-        text: root.tipText
-        barPosition: root.barPosition
     }
 }

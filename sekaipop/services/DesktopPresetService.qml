@@ -4,7 +4,6 @@ import Quickshell
 import Quickshell.Io
 import qs.modules.common
 import "../modules/common/functions/PresetParts.js" as PP
-import "../modules/common/functions/Framing.js" as FR
 
 // Desktop presets: save the whole look of the desktop under a name, wear it
 // again with one click. They live on the PRESETS tab of Edit Desktop's shelf
@@ -54,7 +53,7 @@ import "../modules/common/functions/Framing.js" as FR
 //               part and leaves yours alone. The dock's own named layouts (its right-click
 //               menu) are separate and are not part of a preset.
 //   phone       the Quick Panel phone's style (2.5D or flat 2D) and its panel settings: hot edge
-//               on / off, edge delay, peek first, type to search apps. They are Settings Panel keys, but
+//               on / off, edge delay, type to search apps. They are Settings Panel keys, but
 //               they sit in `keepExact` so an older preset can't reset them; this part is how a
 //               preset carries them. A preset saved before it existed has no `phone` part and
 //               leaves yours alone. (How much of the phone shows and the notification style
@@ -69,17 +68,13 @@ import "../modules/common/functions/Framing.js" as FR
 //               back by `keepExact` so an older preset can't reset it; this part carries it. A preset
 //               saved before it existed has no `lock` part and leaves yours alone. (The Calendar's
 //               other options, lock.tone / lock.crop / lock.powerButtons, stay yours under every preset.)
-//   images      the avatar, the banner and the phone's own picture (PanelImages.qml).
-//               pick-image.sh deletes the old picture whenever a new one is picked, so
-//               a preset keeps its OWN copy in <name>.images/ beside <name>.json
+//   images      the avatar and banner (PanelImages.qml). pick-image.sh deletes
+//               the old picture whenever a new one is picked, so a preset
+//               keeps its OWN copy in <name>.images/ beside <name>.json
 //               (preset-state.sh). Wearing a preset puts the copy back as the
-//               avatar / banner / phone picture. A preset saved with no avatar or
-//               banner wears "none" (the default picture comes back); a preset saved
-//               before this existed has no `images` part and leaves yours alone.
-//               The phone's picture is only in the part when one was picked, and a
-//               part without it (no picture then, or a preset from before it was
-//               one, issue #147) leaves yours alone: whether the phone shows it is
-//               the `phone.wallpaper` setting, which every preset carries.
+//               avatar / banner. A preset saved with none wears "none" (the
+//               default picture comes back); a preset saved before this
+//               existed has no `images` part and leaves yours alone.
 //
 // What it never touches (so a preset from last month can't surprise you):
 //   keepExact / keepPrefix   24-hour time, weather unit and place, calendar
@@ -87,8 +82,7 @@ import "../modules/common/functions/Framing.js" as FR
 //                            and web-suggestion switches, update checks,
 //                            Pomodoro times, the screenshot picker, the
 //                            wallpaper video / thumbnail engine, app and system
-//                            colour sync, Wallhaven's sort and filters in the
-//                            Wallpapers picker (the Quick Panel phone's own style and
+//                            colour sync (the Quick Panel phone's own style and
 //                            settings are NOT here: they are the `phone` part below)
 //   each widget's `skip`     (PresetWidgets.qml) the visualizer's audio engine and
 //                            performance switches, the clock's 24-hour format, the
@@ -135,10 +129,8 @@ Singleton {
     // ===== what a preset leaves alone =====
     readonly property var keepExact: [
         "time.use24h",
-        "pictures.framing",    // belongs to each picture: the `images` part carries it (imageEntry)
         "notify.on",           // do-not-disturb is the person's, not the look's
         "notify.quietFullscreen", // so is "quiet while a window is fullscreen"
-        "battery.alerts",      // and whether the low-battery warnings are on
         "weather.fahrenheit",
         "weather.location",
         "calendar.marks",
@@ -164,7 +156,6 @@ Singleton {
         "lock.lyrics",
         "panel.hotEdge",
         "panel.hotDwell",
-        "panel.hotPeek",
         "panel.typeToSearch",
         "quick.flat",
         "quick.phoneShadow",
@@ -180,9 +171,6 @@ Singleton {
 
     readonly property var keepPrefix: [
         "updates.",
-        "idle.",
-        "appFonts.",
-        "wallhaven.",
         "focus.",
         "timer.",
         "region.",
@@ -216,7 +204,7 @@ Singleton {
     }
 
     // ===== capture =====
-    // (The widgets are captured by PresetParts.capture(PresetWidgets.all); see capture().)
+    // (The widgets are captured by PresetParts.capture(PresetWidgets.list); see capture().)
 
     function baseName(path) {
         return String(path).slice(String(path).lastIndexOf("/") + 1)
@@ -230,13 +218,7 @@ Singleton {
         const from = root.baseName(path)
         const dot = from.lastIndexOf(".")
         const ext = dot >= 0 ? "." + from.slice(dot + 1).toLowerCase() : ""
-        const entry = { file: kind + ext, from: from }
-        // Its framing, when it has one (a centred picture adds nothing, so a preset saved
-        // before framing existed still reads as the look you are wearing).
-        const f = PanelImages.framingFor(kind)
-        if (!FR.isCentred(f))
-            entry.framing = { zoom: f.zoom, panX: f.panX, panY: f.panY }
-        return entry
+        return { file: kind + ext, from: from }
     }
 
     // The custom pictures: on / off, and (once the saved frames have been read back, or a
@@ -303,7 +285,6 @@ Singleton {
             flat: SettingsService.flag("quick.flat"),
             hotEdge: SettingsService.flag("panel.hotEdge"),
             hotDwell: SettingsService.get("panel.hotDwell"),
-            hotPeek: SettingsService.flag("panel.hotPeek"),
             typeToSearch: SettingsService.flag("panel.typeToSearch")
         }
     }
@@ -317,8 +298,6 @@ Singleton {
             SettingsService.set("panel.hotEdge", p.hotEdge)
         if (typeof p.hotDwell === "number" && isFinite(p.hotDwell))
             SettingsService.set("panel.hotDwell", Math.max(40, Math.min(800, p.hotDwell)))
-        if (typeof p.hotPeek === "boolean")
-            SettingsService.set("panel.hotPeek", p.hotPeek)
         if (typeof p.typeToSearch === "boolean")
             SettingsService.set("panel.typeToSearch", p.typeToSearch)
     }
@@ -353,7 +332,7 @@ Singleton {
                 position: BarPositionService.position,
                 layout: JSON.parse(JSON.stringify(BarLayoutService.payload()))
             },
-            widgets: PP.capture(PresetWidgets.all)
+            widgets: PP.capture(PresetWidgets.list)
         }
 
         // Not before PinnedAppsService has read the saved layout, or a preset
@@ -378,9 +357,6 @@ Singleton {
                 avatar: root.imageEntry("avatar", PanelImages.avatarPath),
                 banner: root.imageEntry("banner", PanelImages.bannerPath)
             }
-            // The phone's picture only when there is one (see the `images` part above).
-            if (PanelImages.phonePath !== "")
-                out.images.phone = root.imageEntry("phone", PanelImages.phonePath)
         }
 
         // Not before the saved pictures have been read back, or a preset saved
@@ -420,25 +396,21 @@ Singleton {
     // The same with parts left out, for presets saved before those were part of one
     // (they lack that part and must still get their tick): the avatar / banner, the
     // dock, the image frames (an older preset holds on / off for the pictures only), the
-    // phone's style and settings, the Overview's, the lockscreen's style, and the phone's
-    // picture inside the `images` part (a preset without one leaves yours alone, so it
-    // never mattered to it). Keyed by variantKey(); every mix of the seven is here, but
-    // "no phone picture" only beside an `images` part (without one it is the same thing).
+    // phone's style and settings, the Overview's, and the lockscreen's style. Keyed by
+    // variantKey(); every mix of the six is here.
     property var liveDigests: ({})
 
-    function variantKey(noImages, noDock, noFrames, noPhone, noOverview, noLock, noPhonePicture) {
+    function variantKey(noImages, noDock, noFrames, noPhone, noOverview, noLock) {
         return (noImages ? "i" : "-") + (noDock ? "d" : "-") + (noFrames ? "f" : "-")
             + (noPhone ? "p" : "-") + (noOverview ? "o" : "-") + (noLock ? "l" : "-")
-            + (noPhonePicture && !noImages ? "q" : "-")
     }
 
-    // Every variant of `now` (a capture()) as stable text, keyed by variantKey().
-    function digestsOf(now) {
+    function refreshLive() {
+        const now = root.capture()
         const out = {}
         const B = [false, true]
         for (const noImages of B) for (const noDock of B) for (const noFrames of B)
-        for (const noPhone of B) for (const noOverview of B) for (const noLock of B)
-        for (const noPhonePicture of (noImages ? [false] : B)) {
+        for (const noPhone of B) for (const noOverview of B) for (const noLock of B) {
             const rest = {}
             for (const k of Object.keys(now)) {
                 if ((noImages && k === "images") || (noDock && k === "dock")
@@ -451,20 +423,10 @@ Singleton {
                 rest.widgets = Object.assign({}, rest.widgets,
                     { images: { shown: rest.widgets.images.shown } })
             }
-            if (noPhonePicture && rest.images && typeof rest.images === "object" && "phone" in rest.images) {
-                const pics = Object.assign({}, rest.images)
-                delete pics.phone
-                rest.images = pics
-            }
-            out[root.variantKey(noImages, noDock, noFrames, noPhone, noOverview, noLock, noPhonePicture)] = root.stable(rest)
+            out[root.variantKey(noImages, noDock, noFrames, noPhone, noOverview, noLock)] = root.stable(rest)
         }
-        return out
-    }
-
-    function refreshLive() {
-        const out = root.digestsOf(root.capture())
         root.liveDigests = out
-        root.liveDigest = out[root.variantKey(false, false, false, false, false, false, false)]
+        root.liveDigest = out[root.variantKey(false, false, false, false, false, false)]
     }
 
     function digestOf(data) {
@@ -477,7 +439,7 @@ Singleton {
         // has no part for counts as "off" (that is what wearing it does), and a key the
         // preset could not have held keeps the widget's own value.
         if (c.widgets && typeof c.widgets === "object")
-            c.widgets = PP.digestWidgets(PresetWidgets.all, c.widgets)
+            c.widgets = PP.digestWidgets(PresetWidgets.list, c.widgets)
         return root.stable(c)
     }
 
@@ -489,8 +451,7 @@ Singleton {
         const noPhone = data.phone === undefined
         const noOverview = data.overview === undefined
         const noLock = data.lock === undefined
-        const noPhonePicture = !noImages && !(data.images && typeof data.images === "object" && "phone" in data.images)
-        const live = root.liveDigests[root.variantKey(noImages, noDock, noFrames, noPhone, noOverview, noLock, noPhonePicture)] ?? ""
+        const live = root.liveDigests[root.variantKey(noImages, noDock, noFrames, noPhone, noOverview, noLock)] ?? ""
         return live !== "" && root.digestOf(data) === live
     }
 
@@ -596,22 +557,15 @@ Singleton {
         root.lastName = name
         // The sticky notes on the desktop become this preset's own.
         NotesService.adoptSet(name)
-        // The pictures worn right now (see wornPictures()): the script copies them into
-        // the preset's own folder...
-        root.enqueue(["sh", root.script, "save", name, JSON.stringify(data)]
-            .concat(root.wornPictures(data))
+        // The two paths are the pictures worn right now ("-" = none): the
+        // script copies them into the preset's own folder.
+        root.enqueue(["sh", root.script, "save", name, JSON.stringify(data),
+            data.images && PanelImages.avatarPath !== "" ? PanelImages.avatarPath : "-",
+            data.images && PanelImages.bannerPath !== "" ? PanelImages.bannerPath : "-"]
             // ...and the pictures the image frames show, copied beside it the same way.
             .concat(root.framePaths(data)))
         // The desktop is, by definition, what was just saved.
         root.refreshLive()
-    }
-
-    // preset-state.sh save's avatar, banner and phone arguments: the picture of each kind
-    // worn now, "-" for none, and all three "-" when `data` has no `images` part (captured
-    // before PanelImages had looked for them).
-    function wornPictures(data) {
-        return ["avatar", "banner", "phone"].map(kind =>
-            data && data.images && PanelImages.pathOf(kind) !== "" ? PanelImages.pathOf(kind) : "-")
     }
 
     function isFavorite(p) {
@@ -699,8 +653,9 @@ Singleton {
         if (undone === true)
             data._meta.undone = true
         root.previous = data
-        root.enqueue(["sh", root.script, "save", ".previous", JSON.stringify(data)]
-            .concat(root.wornPictures(data))
+        root.enqueue(["sh", root.script, "save", ".previous", JSON.stringify(data),
+            data.images && PanelImages.avatarPath !== "" ? PanelImages.avatarPath : "-",
+            data.images && PanelImages.bannerPath !== "" ? PanelImages.bannerPath : "-"]
             .concat(root.framePaths(data)))
     }
 
@@ -911,7 +866,7 @@ Singleton {
 
     Component.onCompleted: {
         // A half-made widget entry is reported once here instead of failing quietly.
-        for (const msg of PP.problems(PresetWidgets.all))
+        for (const msg of PP.problems(PresetWidgets.list))
             console.warn("DesktopPresetService: " + msg)
         root.refresh()
     }
@@ -1031,7 +986,7 @@ Singleton {
         const wmine = (d.widgets && typeof d.widgets === "object") ? Object.assign({}, d.widgets) : {}
         // An option a preset saved before it existed can't hold is what it was before (the
         // widget's `before` in PresetWidgets.qml), the same as when the preset is worn.
-        for (const e of PresetWidgets.all) {
+        for (const e of PresetWidgets.list) {
             if (wmine[e.id] && typeof wmine[e.id] === "object")
                 wmine[e.id] = PP.readPart(e, wmine[e.id])
         }
@@ -1160,7 +1115,7 @@ Singleton {
         // 4. The widgets, all through the registry (PresetWidgets.qml). A preset that holds
         // a widget wears it; one saved before the widget existed has no part for it, so the
         // widget is switched OFF instead of staying on from the look you had before.
-        PP.wear(PresetWidgets.all, d.widgets, {
+        PP.wear(PresetWidgets.list, d.widgets, {
             name: name,
             // The image frames' pictures come back out of the preset's folder first.
             wearFrames: items => root.wearFrames(name, items)
@@ -1173,7 +1128,7 @@ Singleton {
             PinnedAppsService.commit(PinnedAppsService.copy(items))
         }
 
-        // 5. Avatar, banner and the phone's picture.
+        // 5. Avatar and banner.
         root.wearImages(name, d.images)
 
         // 6. The Quick Panel's buttons.
@@ -1188,10 +1143,9 @@ Singleton {
         liveTimer.restart()
     }
 
-    // Puts a preset's avatar, banner and phone picture on. `images` is the preset's
-    // `images` part: missing altogether (an older preset) = leave them all alone; a
-    // kind it doesn't name (always the phone's when it had no picture) = leave that one
-    // alone; a kind that is null = that preset had none, so go back to the default picture;
+    // Puts a preset's avatar and banner on. `images` is the preset's `images`
+    // part: missing altogether (an older preset) = leave both alone; a kind
+    // that is null = that preset had none, so go back to the default picture;
     // otherwise copy the preset's own picture out into the data folder. A
     // picture the preset names that is already worn is not copied again, and
     // one whose copy has been deleted just stays as it is.
@@ -1199,11 +1153,11 @@ Singleton {
         if (!images || typeof images !== "object")
             return
         const args = []
-        for (const kind of ["avatar", "banner", "phone"]) {
+        for (const kind of ["avatar", "banner"]) {
             if (!(kind in images))
                 continue
             const img = images[kind]
-            const worn = PanelImages.pathOf(kind)
+            const worn = kind === "avatar" ? PanelImages.avatarPath : PanelImages.bannerPath
             if (img === null) {
                 if (worn !== "")
                     PanelImages.clear(kind)
@@ -1212,14 +1166,8 @@ Singleton {
             if (typeof img !== "object" || typeof img.file !== "string" || img.file === "")
                 continue
             const from = typeof img.from === "string" ? img.from : ""
-            // The framing that comes with it (none: centred, as a preset from before framing).
-            const framing = img.framing && typeof img.framing === "object" ? img.framing : null
-            if (from !== "" && root.baseName(worn) === from) {
-                // Already this picture: only its framing may differ.
-                PanelImages.setFraming(kind, framing)
+            if (from !== "" && root.baseName(worn) === from)
                 continue
-            }
-            root.pendingFraming[kind] = framing
             args.push(kind, img.file, from)
         }
         if (args.length > 0)
@@ -1235,22 +1183,12 @@ Singleton {
             onStreamFinished: {
                 for (const line of text.split("\n")) {
                     const sp = line.indexOf(" ")
-                    if (sp > 0) {
-                        const kind = line.slice(0, sp)
-                        PanelImages.assign(kind, line.slice(sp + 1))
-                        // The copy came back under a new name: frame that one.
-                        if (kind in root.pendingFraming) {
-                            PanelImages.setFraming(kind, root.pendingFraming[kind])
-                            delete root.pendingFraming[kind]
-                        }
-                    }
+                    if (sp > 0)
+                        PanelImages.assign(line.slice(0, sp), line.slice(sp + 1))
                 }
             }
         }
     }
-
-    // The framing of each picture a preset is putting back, until its copy is in place.
-    property var pendingFraming: ({})
 
     // Puts a preset's image frames on. The pictures come back out of <name>.frames/ into the
     // data folder first (preset-state.sh restore-frames prints where each one is now; one

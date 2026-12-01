@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
 
@@ -31,9 +30,6 @@ import qs.modules.common.widgets
 Item {
     id: root
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
-
     property string kind: "wide"
     // How long a "wide" pill is: 200 for the two-column size, more for the
     // long (three-column) one — the text just gets the extra room.
@@ -43,7 +39,6 @@ Item {
     property real roundWidth: 74
     property bool on: false
     property bool hoverLights: false
-    property bool keyFocused: false
     property string label: ""
     property string subtitle: ""
     // A Material Symbols Rounded name ("wifi", "lock", ...), not a file.
@@ -93,11 +88,11 @@ Item {
     signal rightClicked()
 
     readonly property bool hovered: area.containsMouse
-    readonly property bool lit: on || (hoverLights && (hovered || keyFocused))
+    readonly property bool lit: on || (hoverLights && hovered)
 
     // Text / glyph colour: the mode's ink when OFF, the fixed dark ink when
     // the tile is lit (the accent gradient behind it is bright in both modes).
-    readonly property color inkNow: Qt.tint(mt.classicFor(root) ? mt.pInk : mt.ink, Qt.rgba(mt.colBorder.r, mt.colBorder.g, mt.colBorder.b, litP))
+    readonly property color inkNow: Qt.tint(Theme.classicFor(root) ? Theme.pInk : Theme.ink, Qt.rgba(Theme.colBorder.r, Theme.colBorder.g, Theme.colBorder.b, litP))
     readonly property color inkSubNow: Qt.rgba(inkNow.r, inkNow.g, inkNow.b, 0.667)
 
     // 0 = OFF look, 1 = ON look; glides between them — the
@@ -136,7 +131,7 @@ Item {
     // 0 -> 1 while hoverElevates is on and the pointer is actually over
     // the pill; glides like litP so the extra shadow eases in rather
     // than snapping.
-        property real hoverBoostP: (hoverElevates && (hovered || keyFocused)) ? 1 : 0
+    property real hoverBoostP: (hoverElevates && hovered) ? 1 : 0
     Behavior on hoverBoostP {
         NumberAnimation {
             duration: 170
@@ -217,8 +212,8 @@ Item {
             anchors.fill: parent
             radius: parent.radius
             gradient: Gradient {
-                GradientStop { position: 0.0; color: mt.accentMint }
-                GradientStop { position: 1.0; color: mt.accentCyan }
+                GradientStop { position: 0.0; color: Theme.accentMint }
+                GradientStop { position: 1.0; color: Theme.accentCyan }
             }
             opacity: root.litP
             antialiasing: true
@@ -241,7 +236,7 @@ Item {
                 x: root.kind === "wide" ? 28 - 8 * root.litP : (parent.width - width) / 2
                 y: (parent.height - height) / 2
                 name: root.icon
-                fill: root.iconFilled ? 1 : mt.iconFill
+                fill: root.iconFilled ? 1 : Theme.iconFill
                 color: root.inkNow
             }
 
@@ -256,10 +251,10 @@ Item {
                     elide: Text.ElideRight
                     text: root.label
                     color: root.inkNow
-                    font.family: mt.fontFamily
+                    font.family: Theme.fontFamily
                     font.pixelSize: 18
                     font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
+                    font.styleName: Theme.fontStyleBold
                     lineHeight: root.lineHeightPx > 0 ? root.lineHeightPx : root.titleLine
                     lineHeightMode: Text.FixedHeight
                 }
@@ -269,7 +264,7 @@ Item {
                     elide: Text.ElideRight
                     text: root.subtitle
                     color: root.inkSubNow
-                    font.family: mt.fontFamily
+                    font.family: Theme.fontFamily
                     font.pixelSize: 15
                     font.weight: Font.Normal
                     lineHeight: root.lineHeightPx > 0 ? root.lineHeightPx : root.subLine

@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.sekai.phone
@@ -16,9 +15,6 @@ import qs.modules.sekai.phone
 // a proper Bluetooth settings app first; they'll show up here after.
 Item {
     id: root
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
 
     property bool open: false
     property var devices: []           // [{address, name, connected, battery (-1 = unknown)}]
@@ -49,9 +45,9 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        anchors.margins: mt.phoneScreenInset
-        radius: mt.phoneCornerRadius - mt.phoneScreenInset
-        color: mt.scrim
+        anchors.margins: Theme.phoneScreenInset
+        radius: Theme.phoneCornerRadius - Theme.phoneScreenInset
+        color: Theme.scrim
         opacity: root.open ? 0.55 : 0
         Behavior on opacity {
             NumberAnimation {
@@ -67,12 +63,12 @@ Item {
     }
 
     Rectangle {
-        x: 40 + (mt.quickFlat ? 0 : 5)
+        x: 40 + (Theme.quickFlat ? 0 : 5)
         y: 200 + 4
         width: 575
         height: 940
         radius: 41
-        color: mt.pLineShadow
+        color: Theme.pLineShadow
         antialiasing: true
     }
 
@@ -83,9 +79,9 @@ Item {
         width: 575
         height: 940
         radius: 41
-        color: mt.pSurface
+        color: Theme.pSurface
         border.width: 3
-        border.color: mt.pLine
+        border.color: Theme.pLine
         clip: true
 
         MouseArea { anchors.fill: parent }
@@ -94,11 +90,11 @@ Item {
             x: 28
             y: 26
             text: "Bluetooth"
-            color: mt.pInk
-            font.family: mt.fontFamily
+            color: Theme.pInk
+            font.family: Theme.fontFamily
             font.pixelSize: 26
             font.weight: Font.ExtraBold
-            font.styleName: mt.fontStyleBold
+            font.styleName: Theme.fontStyleBold
         }
 
         Rectangle {
@@ -108,17 +104,17 @@ Item {
             width: scanLabel.implicitWidth + 28
             height: 34
             radius: 17
-            color: scanArea.containsMouse ? mt.pSurfaceHover : "transparent"
+            color: scanArea.containsMouse ? Theme.pSurfaceHover : "transparent"
             border.width: 2
-            border.color: mt.pLine
+            border.color: Theme.pLine
             opacity: root.manualScanning ? 0.5 : 1
 
             Text {
                 id: scanLabel
                 anchors.centerIn: parent
                 text: root.manualScanning ? "Refreshing…" : "Refresh"
-                color: mt.pInk
-                font.family: mt.fontFamily
+                color: Theme.pInk
+                font.family: Theme.fontFamily
                 font.pixelSize: 14
                 font.weight: Font.DemiBold
             }
@@ -142,16 +138,16 @@ Item {
             width: advancedLabel.implicitWidth + 28
             height: 34
             radius: 17
-            color: advancedArea.containsMouse ? mt.pSurfaceHover : "transparent"
+            color: advancedArea.containsMouse ? Theme.pSurfaceHover : "transparent"
             border.width: 2
-            border.color: mt.pLine
+            border.color: Theme.pLine
 
             Text {
                 id: advancedLabel
                 anchors.centerIn: parent
                 text: "Advanced"
-                color: mt.pInk
-                font.family: mt.fontFamily
+                color: Theme.pInk
+                font.family: Theme.fontFamily
                 font.pixelSize: 14
                 font.weight: Font.DemiBold
             }
@@ -175,7 +171,7 @@ Item {
             text: root.errorText
             wrapMode: Text.Wrap
             color: "#c0392b"
-            font.family: mt.fontFamily
+            font.family: Theme.fontFamily
             font.pixelSize: 14
         }
 
@@ -185,8 +181,8 @@ Item {
             width: card.width - 56
             text: "Devices paired elsewhere show up here. New pairing isn't done from this panel."
             wrapMode: Text.Wrap
-            color: mt.pInkSub
-            font.family: mt.fontFamily
+            color: Theme.pInkSub
+            font.family: Theme.fontFamily
             font.pixelSize: 13
         }
 
@@ -218,7 +214,7 @@ Item {
                     width: parent.width
                     height: 60
                     radius: 20
-                    color: rowArea.containsMouse ? mt.pSurfaceHover : "transparent"
+                    color: rowArea.containsMouse ? Theme.pSurfaceHover : "transparent"
                     antialiasing: true
                 }
 
@@ -235,7 +231,7 @@ Item {
                 readonly property int battery: row.modelData.connected && row.modelData.battery !== undefined
                                                ? row.modelData.battery : -1
                 readonly property bool hasBattery: row.battery >= 0
-                readonly property color batteryTone: row.battery <= 20 ? "#e0575b" : mt.pInk
+                readonly property color batteryTone: row.battery <= 20 ? "#e0575b" : Theme.pInk
 
                 Row {
                     id: batteryTag
@@ -260,10 +256,10 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: row.battery + "%"
                         color: row.batteryTone
-                        font.family: mt.fontFamily
+                        font.family: Theme.fontFamily
                         font.pixelSize: 16
                         font.weight: Font.ExtraBold
-                        font.styleName: mt.fontStyleBold
+                        font.styleName: Theme.fontStyleBold
                     }
                 }
 
@@ -273,11 +269,11 @@ Item {
                     width: parent.width - 50 - 14 - (row.hasBattery ? batteryTag.width + 10 : 0)
                     elide: Text.ElideRight
                     text: row.modelData.name
-                    color: mt.pInk
-                    font.family: mt.fontFamily
+                    color: Theme.pInk
+                    font.family: Theme.fontFamily
                     font.pixelSize: 18
                     font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
+                    font.styleName: Theme.fontStyleBold
                 }
 
                 Text {
@@ -286,8 +282,8 @@ Item {
                     text: row.busy ? (row.modelData.connected ? "Disconnecting…" : "Connecting…")
                         : row.modelData.connected ? "Connected — tap to disconnect"
                         : "Paired — tap to connect"
-                    color: mt.pInkSub
-                    font.family: mt.fontFamily
+                    color: Theme.pInkSub
+                    font.family: Theme.fontFamily
                     font.pixelSize: 13
                 }
 
@@ -315,8 +311,8 @@ Item {
             visible: root.devices.length === 0 && !root.scanning
             anchors.centerIn: list
             text: "No paired devices"
-            color: mt.pInkSub
-            font.family: mt.fontFamily
+            color: Theme.pInkSub
+            font.family: Theme.fontFamily
             font.pixelSize: 16
         }
         antialiasing: true

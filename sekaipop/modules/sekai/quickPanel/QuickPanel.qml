@@ -25,10 +25,7 @@ import qs.modules.sekai.settings
 //   - a keybind, e.g. SUPER + N — bind it to the command
 //         qs -c sekaipop ipc call quickpanel toggle
 //     (also `show` and `hide`); pressing it again closes the panel
-//   - push the mouse into the bottom-center of the screen (the hot edge).
-//     With "Peek first" on (panel.hotPeek) the hot edge only raises the tip of
-//     the phone (the clock and date, see peekUp); a click on it brings the
-//     whole phone up, and moving the mouse off it lets it drop again.
+//   - push the mouse into the bottom-center of the screen (the hot edge)
 //   - click the notification bell in the bar (Bar.qml -> toggleOn)
 //
 // Ways to close it (however it was opened):
@@ -46,13 +43,9 @@ import qs.modules.sekai.settings
 // few seconds (see NotificationSource.qml / QuickPanelFace's heads-up).
 // It only rises as far as that card (just the top of the phone shows, see
 // alertLift), not the whole `peek`, and it doesn't grab the keyboard or
-// the pointer; it goes back down by itself. Click it (or the keybind / hot
-// edge) and it slides up to the full panel and stays open like normal.
-// Swipe it down or middle-click it and it goes back down at once (the
-// notification stays in the list); right-click it and the notification is
-// removed too. The same buttons as the corner popup cards (notify.style
-// "popups"): middle hides, right removes. Anywhere on the phone, not just
-// its card.
+// the pointer; it goes back down by itself. Touch it (any click on it, or
+// the keybind / hot edge) and it slides up to the full panel and stays
+// open like normal.
 //
 // The gear on the header turns the phone into the Settings (SettingsStage.qml)
 // instead of opening another panel: the phone rolls a quarter turn
@@ -104,7 +97,7 @@ Scope {
     // went false. The cheatsheet board stays one layer down until this is false
     // (not just until `up` is), or it jumps back over the phone the moment the
     // phone starts to leave and the phone seems to dive behind it.
-    readonly property bool onScreen: win.shown
+    readonly property bool onScreen: win.visible
 
     // ===== the phone's screens =====
     // AppSource.qml: the app index the Apps screen searches and launches from.
@@ -237,15 +230,6 @@ Scope {
     // how long the whole ring takes (ms). 0 for a plain stop.
     property real flipWobble: 2.5
     property int flipRingMs: 380
-    // The two phone bodies are drawn on their light turn settings (PhoneBody `turnLite`: a
-    // smaller picture, 2 samples, no mip chain) while they turn. The turn itself is over
-    // after flipMs, but the ring-out above keeps both bodies redrawing every frame for about
-    // flipRingMs more, and that used to run on the heavier "moving" settings: at the moment
-    // the turn landed both pictures were resized (graphics memory re-made) and redrawn
-    // larger, with a mip chain, in the middle of the ring: the hitch you feel at the end of
-    // the turn. true = stay on the light settings until the ring has finished, then go to
-    // the full ones once, with everything still. false = the old behaviour.
-    property bool ringKeepsLite: true
     // Which way the first swing goes (the way the phone was turning).
     property real ringSign: 1
 
@@ -261,29 +245,9 @@ Scope {
     // from alertUp so the phone doesn't jump up while it's leaving.
     property bool alertMode: false
 
-    // Raised by the hot edge with "Peek first" on (panel.hotPeek): only the tip
-    // of the phone shows (win.peekLift), so a pointer that strays to the bottom of
-    // the screen doesn't throw the whole phone up. A click on it is a normal
-    // `open` (claimPeek); leaving it alone lowers it again (peekLeave). Like
-    // alertUp it takes neither the keyboard nor the click-away grab.
-    property bool peekUp: false
-
-    // The low resting spot while peeking, kept apart from peekUp for the same
-    // reason as alertMode: the phone doesn't jump up while it's leaving.
-    property bool peekMode: false
-
-    // The phone on screen is a peek: up as one, or on its way down from one. Nothing
-    // on it takes a click then (only peekTouch, which opens it), so a click during
-    // the pull-out, the bounce or the drop can never land on the banner or a tile.
-    readonly property bool peeking: peekMode && !open
-
-    // How far below its usual spot the phone rests: the alert's low spot, the
-    // peek's lower one, or 0 for the normal panel (stage.rise, hitRect, the rail).
-    readonly property real lowLift: alertMode ? win.alertLift : (peekMode ? win.peekLift : 0)
-
-    // The phone is up, for any of those reasons. QuickSource follows this so the
+    // The phone is up, for either reason. QuickSource follows this so the
     // tiles are fresh whenever it's showing.
-    readonly property bool up: open || alertUp || peekUp
+    readonly property bool up: open || alertUp
 
     property var targetScreen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
 
@@ -291,25 +255,14 @@ Scope {
     property url bannerSource: ""
     property url avatarSource: ""
 
-    // The hot edge: a strip at the bottom-center of each screen. Set
+    // The hot corner: a trigger zone in the bottom-right corner of each screen. Set
     // hotEdge to false to turn it off; hotDwell is how long (ms) the mouse
     // has to stay in it, so brushing past doesn't open the panel.
     // (Settings -> General -> Quick Panel.)
     property bool hotEdge: SettingsService.flag("panel.hotEdge")
-    property real hotWidth: 360
-    property real hotHeight: 4
+    property real hotWidth: 40
+    property real hotHeight: 40
     property int hotDwell: SettingsService.get("panel.hotDwell")
-    // Peek first (Settings -> General -> Quick Panel): the hot edge raises only the
-    // tip of the phone, and a click brings the rest. Off by default.
-    property bool hotPeek: SettingsService.flag("panel.hotPeek")
-    // How far down the phone's face the peek shows, in design units: through
-    // the clock and date (QuickPanelFace draws them at y 36..~90).
-    property real peekTipY: 96
-    // How long (ms) the peek waits with the mouse off both it and the hot
-    // edge before it drops: enough to cross from the edge strip onto the tip.
-    property int peekLeaveMs: 450
-    // The mouse is in a hot edge strip right now (any screen's).
-    property bool hotHovering: false
 
     // How much of the phone shows when it's up, as a fraction of its
     // height: 1 = all of it, 0.76 = the top three quarters or so, with the
@@ -411,7 +364,7 @@ Scope {
                 settingsOpen = false
                 setRoute(PR.go(phoneRoute, faceScreen))
                 turnTo(0)
-            } else if (!open && (!screen || screen === targetScreen) && stage.flip > 0.5 && win.shown) {
+            } else if (!open && (!screen || screen === targetScreen) && stage.flip > 0.5 && win.visible) {
                 // The Settings stand on their own (SUPER + I) and the Quick Panel is asked
                 // for (SUPER + N): the same turn back, not a cut. The Quick Panel's phone is
                 // put at its resting spot, upright, without its pull-out (`skipEnter`), and
@@ -446,7 +399,6 @@ Scope {
 
     function close() {
         alertUp = false
-        peekUp = false
         turningBack = false
         open = false
         closeSettings()
@@ -516,7 +468,6 @@ Scope {
             panelFace.powerMenuOpen = false
             panelFace.networkDialogOpen = false
             panelFace.bluetoothDialogOpen = false
-            panelFace.keepAwakeDialogOpen = false
             panelFace.nightLightDialogOpen = false
             panelFace.audioDialogKind = ""
             setRoute(PR.go(phoneRoute, kind))
@@ -540,7 +491,7 @@ Scope {
             settingsExit.stop()
             flipPrep.stop()
             flipAnim.stop()
-            if (!win.shown) {
+            if (!win.visible) {
                 stage.sPop = 0
                 stage.sTilt = 1
                 stage.sAlpha = 0
@@ -643,14 +594,6 @@ Scope {
     // up if it's down, then buzz. The card itself is driven straight off
     // the source's toast / toastActive (see the panelFace bindings).
     function alert() {
-        // Only the tip is up: it becomes the alert's phone, which rises a bit
-        // further to show the card. alertUp first, so `up` never drops.
-        if (peekUp && !open) {
-            alertMode = true
-            alertUp = true
-            peekMode = false
-            peekUp = false
-        }
         const wasUp = up
         if (!wasUp) {
             targetScreen = focusedScreen()
@@ -667,35 +610,6 @@ Scope {
     function claim() {
         if (alertUp && !open)
             open = true
-    }
-
-    // The hot edge with "Peek first" on: bring up just the tip, unless the phone
-    // is already up for some other reason (then it is left as it is).
-    function peekOn(screen) {
-        if (up || settingsOpen)
-            return
-        stopRing()
-        if (screen)
-            targetScreen = screen
-        // Before peekUp, so the first frame is already the low spot (see alert()).
-        peekMode = true
-        peekUp = true
-    }
-
-    // A click on the peeking tip: the whole phone, as a normal open. Also while it
-    // is dropping: it comes back up as the full phone.
-    function claimPeek() {
-        if (peeking)
-            open = true
-    }
-
-    // The peek drops once the mouse has been off both it and the hot edge for a
-    // moment (the gap is crossing from the edge strip onto the tip).
-    Timer {
-        id: peekLeave
-        interval: root.peekLeaveMs
-        running: root.peekUp && !root.open && !root.hotHovering && !peekTouch.containsMouse
-        onTriggered: root.peekUp = false
     }
 
     // Clicking the bell on the monitor it's already open on closes it;
@@ -729,7 +643,7 @@ Scope {
         const want = faceScreen === "apps" ? 1 : 0
         routeAnim.stop()
         routePrep.stop()
-        if (!win.shown) {
+        if (!win.visible) {
             routeK = want
             return
         }
@@ -879,19 +793,7 @@ Scope {
             openSettings(screen)
         } else if (name === "wallpapers") {
             openWallpapers(screen)
-        }else if (name === "power" || name === "session") {
-            togglePowerOn(screen)
         }
-    }
-    function togglePowerOn(screen) {
-        if (open && !settingsShown && panelFace.powerMenuOpen
-            && (!screen || screen === targetScreen)) {
-            close()
-            return
-            }
-            if (!open || settingsShown || faceScreen !== "quick")
-                openOn(screen)
-                panelFace.powerMenuOpen = true
     }
 
     // Keys while Quick (or Apps, before its search box has the keyboard) has it.
@@ -919,28 +821,8 @@ Scope {
             }
             return
         }
-     if (panelFace.powerMenuOpen) {
-            if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab) {
-                powerRail.move(-1)
-                event.accepted = true
-                return
-            }
-            if (event.key === Qt.Key_Down || event.key === Qt.Key_Tab) {
-                powerRail.move(1)
-                event.accepted = true
-                return
-            }
-            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
-                    || event.key === Qt.Key_Space) {
-                if (powerRail.currentIndex >= 0)
-                    powerRail.trigger(powerRail.currentIndex)
-                event.accepted = true
-                return
-            }
-        }
         if (event.key === Qt.Key_Escape) {
             if (panelFace.powerMenuOpen || panelFace.networkDialogOpen || panelFace.bluetoothDialogOpen
-                    || panelFace.keepAwakeDialogOpen
                     || panelFace.nightLightDialogOpen || panelFace.audioDialogKind !== "")
                 closeQuickDialogs()
             else
@@ -967,7 +849,7 @@ Scope {
     // The window takes the keyboard (on demand) while it is open and has
     // something to do with it: the Apps search box, or typing from Quick.
     readonly property bool phoneKeysWanted: open && !settingsShown
-        && (faceScreen === "apps"|| panelFace.powerMenuOpen || SettingsService.flag("panel.typeToSearch")) 
+        && (faceScreen === "apps" || SettingsService.flag("panel.typeToSearch"))
 
     Timer {
         id: focusTimer
@@ -1026,15 +908,13 @@ Scope {
 
     // Once you've taken hold of it, it's a normal open panel.
     onOpenChanged: {
-        // The keybinds panel may have paused every shortcut to record one: a panel
+        // Settings > Keys may have paused every shortcut to record one: a panel
         // that goes away must never leave them paused.
         if (!open)
             KeybindService.resume()
         if (open) {
             focusTimer.restart()
             alertUp = false
-            peekUp = false
-            peekMode = false
             // Slides the phone up from the low alert spot to its full
             // resting spot (stage.rise animates back to 0).
             alertMode = false
@@ -1071,7 +951,6 @@ Scope {
             panelFace.powerMenuOpen = false
             panelFace.networkDialogOpen = false
             panelFace.bluetoothDialogOpen = false
-            panelFace.keepAwakeDialogOpen = false
             panelFace.nightLightDialogOpen = false
             panelFace.audioDialogKind = ""
             hotBlockedUntil = Date.now() + 1200
@@ -1127,9 +1006,6 @@ Scope {
 
         function hide(): void {
             root.close()
-        }
-      function keepAwake(): void {
-            root.source.toggleKeepAwake()
         }
     }
 
@@ -1219,8 +1095,6 @@ Scope {
     // open the old Overview + launcher board; it opens the Apps screen now. appid
     // defaults to "quickshell" for every Quickshell process, and registering the same
     // appid+name twice crashes the second one, so only one shell may run at a time.
-    // onReleased alone decides nothing: the bind is a release bind (`release = true`),
-    // and Hyprland is what drops it when Super was held for another key (issue #99).
     GlobalShortcut {
         appid: "quickshell"
         name: "searchToggleRelease"
@@ -1249,12 +1123,6 @@ Scope {
 
         function togglelock(): void {
             root.toggleWallpapersOn(root.focusedScreen(), "lock")
-        }
-
-        // The Wallpapers on Wallhaven (WallhavenService.qml) instead of your folder.
-        function wallhaven(): void {
-            WallhavenService.askedSource = "wallhaven"
-            root.openWallpapers(root.focusedScreen())
         }
 
         function showlock(): void {
@@ -1291,42 +1159,6 @@ Scope {
         }
     }
 
-    // A plugin widget's Settings key in Edit Desktop (EditChrome.qml): Edit Desktop gets out
-    // of the way first, then Settings opens on the Desktop page of that monitor, where the
-    // Plugins card opens the plugin (PluginService.settingsTarget).
-    Connections {
-        target: PluginService
-
-        function onSettingsWanted(screen) {
-            pluginSettingsDelay.screenName = screen
-            if (EditMode.active) {
-                EditMode.close()
-                pluginSettingsDelay.restart()
-            } else {
-                pluginSettingsDelay.triggered()
-            }
-        }
-    }
-
-    Timer {
-        id: pluginSettingsDelay
-        property string screenName: ""
-        interval: 300
-        onTriggered: {
-            const f = sstage.face
-            for (let i = 0; i < f.pages.length; i++) {
-                if (f.pages[i].id === "desktop")
-                    f.go(i)
-            }
-            let scr = root.focusedScreen()
-            for (const s of Quickshell.screens) {
-                if (s.name === screenName)
-                    scr = s
-            }
-            root.openSettings(scr)
-        }
-    }
-
     // Edit Desktop runs on the desktop, so the panel gets out of the way first.
     Timer {
         id: editDelay
@@ -1334,23 +1166,10 @@ Scope {
         onTriggered: EditMode.open(root.targetScreen ? root.targetScreen.name : "")
     }
 
-    // Settings > Hyprland > Keybinds: the phone goes away first, then shell.qml opens the
-    // keybinds panel on the same monitor (no `ipc call` in between: it is asked directly).
-    signal keybindsOpenRequested(var screen)
-
-    Timer {
-        id: keybindsDelay
-        interval: 300
-        onTriggered: {
-            console.log("[keybinds] the phone asks for the panel")
-            root.keybindsOpenRequested(root.targetScreen)
-        }
-    }
-
     SystemClock {
         id: clock
         precision: SystemClock.Minutes
-        enabled: win.shown
+        enabled: win.visible
     }
 
     // ===== frame-time probe =====
@@ -1362,7 +1181,7 @@ Scope {
     FrameAnimation {
         id: perfTick
 
-        running: root.perfLogMs > 0 && win.shown
+        running: root.perfLogMs > 0 && win.visible
 
         property int total: 0
         property int slow: 0
@@ -1709,7 +1528,7 @@ Scope {
     // phone closed itself. Without the grab the phone just works over the board (it is
     // drawn above it, see `coverCheat`); the board's own click-away still closes the
     // board, and the grab comes back when the board is gone.
-    readonly property bool grabWanted: (open || settingsOpen) && win.shown && !PanelImages.busy
+    readonly property bool grabWanted: (open || settingsOpen) && win.visible && !PanelImages.busy
                                        && !root.useCatcher && !root.coverCheat
 
     onGrabWantedChanged: {
@@ -1776,7 +1595,7 @@ Scope {
         id: catcher
 
         screen: root.targetScreen
-        visible: root.useCatcher && win.shown
+        visible: root.useCatcher && win.visible
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Top
@@ -1817,6 +1636,7 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             anchors {
                 bottom: true
+                right: true
             }
             implicitWidth: root.hotWidth
             implicitHeight: root.hotHeight
@@ -1830,7 +1650,6 @@ Scope {
 
                 HoverHandler {
                     onHoveredChanged: {
-                        root.hotHovering = hovered
                         if (!hovered) {
                             hot.armed = true
                             dwell.stop()
@@ -1848,109 +1667,18 @@ Scope {
                 interval: Math.max(1, root.hotDwell)
                 onTriggered: {
                     hot.armed = false
-                    if (root.hotPeek)
-                        root.peekOn(hot.modelData)
-                    else
-                        root.openOn(hot.modelData)
+                    root.openOn(hot.modelData)
                 }
             }
-
-            // A click on the strip while the tip is peeking out over it opens
-            // the phone too (whichever of the two windows is on top there).
-            TapHandler {
-                enabled: root.peeking
-                onTapped: root.claimPeek()
-            }
         }
-    }
-
-    // A window is fullscreen on the monitor in focus (Hyprland's `hasfullscreen`). Quickshell
-    // refreshes a workspace's data on workspace events but not when a window goes fullscreen,
-    // so this asks again on those events (the same thing NotificationSource does, which only
-    // does it while its own setting is on).
-    readonly property var fullscreenWorkspace: Hyprland.focusedMonitor ? Hyprland.focusedMonitor.activeWorkspace : null
-    readonly property bool fullscreenUp: !!(fullscreenWorkspace && fullscreenWorkspace.lastIpcObject
-                                            && fullscreenWorkspace.lastIpcObject.hasfullscreen)
-    Connections {
-        target: Hyprland
-
-        function onRawEvent(event) {
-            if (event.name === "fullscreen" || event.name === "workspace" || event.name === "workspacev2"
-                    || event.name === "focusedmon" || event.name === "focusedmonv2"
-                    || event.name === "openwindow" || event.name === "closewindow"
-                    || event.name === "movewindow" || event.name === "movewindowv2")
-                fullscreenRefresh.restart()
-        }
-    }
-    Timer {
-        id: fullscreenRefresh
-        interval: 150
-        onTriggered: Hyprland.refreshWorkspaces()
     }
 
     // ===== the panel =====
-    // Wearing a preset or changing the avatar / banner / phone picture: see `unmapSoon`.
-    Connections {
-        target: PanelImages
-        function onAvatarChanged() { win.unmapSoon() }
-        function onBannerChanged() { win.unmapSoon() }
-        function onPhoneChanged() { win.unmapSoon() }
-    }
-    Connections {
-        target: DesktopPresetService
-        function onLastNameChanged() { win.unmapSoon() }
-    }
-
     PanelWindow {
         id: win
 
         screen: root.targetScreen
-        // Whether the phone is on screen (or still on its way). This is what the rest of the
-        // file used to read as `win.visible`.
-        readonly property bool shown: root.up || stage.lift < stage.hiddenLift || root.settingsShown
-        // The window stays mapped once it has been shown. Quickshell tears a window down when it
-        // is hidden and builds a new one when it is shown again (new surface, new GL context,
-        // shaders linked again, the whole item tree synced and drawn once more): about 250-330 ms
-        // on the first frame of every open, however short the time since it closed. While the
-        // phone is down it sits below the screen edge, draws nothing, and its input mask is
-        // outside the window.
-        // It is not mapped at startup, only from the first open: a window mapped before the
-        // phone has ever been laid out leaves the banner and avatar layers (the masked
-        // pictures) blank for good.
-        // Nor while a fullscreen window is up: a window that stays mapped over (or, for some
-        // apps, behind) a fullscreen window keeps getting in the way, so it goes away when the
-        // phone closes then, as it always did, and comes back with the next open.
-        property bool keepAlive: false
-        // A preset (or a new picture) changed what the phone shows while its window was kept
-        // mapped: the banner and avatar layers came out loaded but blank until qs restarted.
-        // So after such a change the window is let go once the phone is away (at once if it
-        // already is), and the next open builds it fresh, as the first open does. That open
-        // pays the ~300 ms a first frame costs; the ones after it are quick again.
-        property bool unmapWhenHidden: false
-        onShownChanged: {
-            if (shown) {
-                keepAlive = true
-            } else if (unmapWhenHidden) {
-                unmapWhenHidden = false
-                keepAlive = false
-            } else if (root.fullscreenUp) {
-                keepAlive = false
-            }
-        }
-        function unmapSoon() {
-            if (shown)
-                unmapWhenHidden = true
-            else
-                keepAlive = false
-        }
-        Connections {
-            target: root
-            function onFullscreenUpChanged() {
-                if (root.fullscreenUp && !win.shown)
-                    win.keepAlive = false
-            }
-        }
-        visible: shown || keepAlive
+        visible: root.up || stage.lift < stage.hiddenLift || root.settingsShown
         color: "transparent"
 
         // Sits on the bottom edge, centered (no left / right anchor), and
@@ -1968,10 +1696,8 @@ Scope {
         // must be above it.
         // Also while Edit Desktop is on: its shelf and guides windows are on Overlay, and
         // the phone is opened after them, so on the same layer it is drawn over them.
-        // Also while a window is fullscreen: some apps (a photo viewer, say) are drawn over the
-        // Top layer, which put the phone behind them, out of sight but still taking the mouse.
         WlrLayershell.layer: (BarPositionService.position === "bottom" || root.settingsShown
-                              || root.useCatcher || root.coverCheat || root.fullscreenUp
+                              || root.useCatcher || root.coverCheat
                               || EditMode.active) ? WlrLayer.Overlay
                                                   : WlrLayer.Top
         anchors {
@@ -2012,7 +1738,7 @@ Scope {
         // hands the keyboard over once the compositor focuses the window (pointer
         // over it / a click), so with the mouse elsewhere nothing could be typed.
         // While Apps is up it takes the keyboard Exclusive, like the Overview.
-        // (The keybinds panel records combinations without it: the focus grab already
+        // (Settings > Keys records combinations without it: the focus grab already
         // keeps the keyboard on the phone, and Exclusive would clear the grab,
         // which closes the phone.)
         WlrLayershell.keyboardFocus: (root.open && root.launching) ? WlrKeyboardFocus.Exclusive
@@ -2249,34 +1975,21 @@ Scope {
         // corner land lower on the monitor than the right one, so the
         // lower of the two is what has to clear the screen edge. Static
         // pose, same reason as faceCutoffAt above.
-        readonly property real alertLift: liftShowing(204, root.alertMargin * uiScale)
-
-        // The same for the hot edge's peek (root.peekUp): only down to
-        // root.peekTipY of the face shows, the clock and date.
-        readonly property real peekLift: liftShowing(root.peekTipY, 0)
-
-        // How far down the phone rests so that its face shows down to design
-        // y `faceY` (across the alert card's width, x 47..607), plus `margin`
-        // px on screen.
-        function liftShowing(faceY, margin) {
+        readonly property real alertLift: {
             const m = PM.baseFor(phone.faceWidth, phone.faceHeight, phone.thickness,
                                  phone.yaw, phone.pitch, phone.roll,
                                  phone.perspective, phone.pose)
             let low = 0
             for (const x of [47, 607])
-                low = Math.max(low, PM.apply(m, x, faceY, 0).y)
-            return Math.max(0, shownHeight - (low * fit + margin))
+                low = Math.max(low, PM.apply(m, x, 204, 0).y)
+            return Math.max(0, shownHeight - (low * fit + root.alertMargin * uiScale))
         }
 
         // Nothing left to see: forget the low alert spot so the next
-        // opening is the usual one. (This used to be `onVisibleChanged`, when the item
-        // went invisible with the window. The window now stays mapped, so it is keyed to
-        // the phone being gone, which is the same moment.)
-        readonly property bool gone: !win.shown
-        onGoneChanged: {
-            if (gone) {
+        // opening is the usual one.
+        onVisibleChanged: {
+            if (!visible) {
                 root.alertMode = false
-                root.peekMode = false
                 // Gone: the next time it comes up it is Quick again, with an empty
                 // search box.
                 routeAnim.stop()
@@ -2435,12 +2148,6 @@ Scope {
             // eyes) unless the Settings have settled in its place.
             readonly property bool quickInput: !(root.settingsOpen && flip >= 1 && !flipping)
 
-            // What the window's input region is made of (hitRect, railHost). The window stays
-            // mapped once it has been shown, and those rectangles are pinned to the phone's
-            // resting spot, so while the phone is down they must be empty or they swallow
-            // every click in that part of the screen.
-            readonly property bool takesMouse: quickInput && win.shown
-
             // The Quick Panel's phone during the turn: its size, how
             // opaque it is, and where its screen's middle is, going from where
             // it stands to the middle of the monitor (this item's coordinates).
@@ -2457,9 +2164,9 @@ Scope {
             // notification. Animated (only while it's on screen) so
             // touching the alert phone slides it up to the full panel;
             // while hidden it just snaps.
-            property real rise: root.lowLift
+            property real rise: root.alertMode ? win.alertLift : 0
             Behavior on rise {
-                enabled: win.shown
+                enabled: win.visible
                 NumberAnimation {
                     duration: 320
                     easing.type: Easing.OutCubic
@@ -2538,7 +2245,7 @@ Scope {
             // the window was small therefore sat at the *old* hiddenLift;
             // make the window bigger (scaling 80% -> 100%) and that old
             // number is suddenly less than the new one, which is exactly
-            // what `win.shown` reads as "still on its way out" — so the
+            // what `win.visible` reads as "still on its way out" — so the
             // window came back and showed the phone. While it's put away
             // and nothing is animating, keep it at the current
             // hiddenLift so a resize can't leave it stranded above it.
@@ -2546,8 +2253,8 @@ Scope {
             // Not while `lift` still has its start-up value (100000 = never
             // shown, far off the screen already; onUpChanged pulls it down
             // to hiddenLift the first time the phone comes up). The first
-            // hiddenLift comes out while win.shown is being worked out,
-            // and writing `lift` from in here - which win.shown reads -
+            // hiddenLift comes out while win.visible is being worked out,
+            // and writing `lift` from in here - which win.visible reads -
             // is what Qt logged as "Binding loop detected for property
             // visible" on every start.
             onHiddenLiftChanged: {
@@ -2566,71 +2273,14 @@ Scope {
             // there still reach the windows underneath.
             Item {
                 id: hitRect
-                readonly property real drop: root.lowLift
+                readonly property real drop: root.alertMode ? win.alertLift : 0
                 x: restRect.x
                 y: restRect.y + drop
                 // (The side buttons stand out of the right edge, past the padded box
                 // (2D: the flat Power button, bigger), so the box takes the mouse that
                 // far too.)
-                width: stage.takesMouse ? restRect.width + (root.flat2d ? phone.powerStick : phone.buttonStick) * win.fit : 0
-                height: stage.takesMouse ? Math.max(0, restRect.height - drop) : 0
-            }
-
-            // Click away inside hitRect: hitRect is the box around the tilted phone, so
-            // its corners are empty, and a press there landed on this window and did
-            // nothing (issue #47). Under everything; a press nothing on the phone took
-            // reaches it, and closes the panel unless it is on the phone's own shape
-            // (PhoneBody.outlinePoly, a few units of slack for the antialiased edge).
-            MouseArea {
-                id: besidePhone
-
-                x: hitRect.x
-                y: hitRect.y
-                width: hitRect.width
-                height: hitRect.height
-                z: -100
-                enabled: root.open
-                acceptedButtons: Qt.AllButtons
-
-                function overPhone(px, py) {
-                    const p = besidePhone.mapToItem(phone, px, py)
-                    return PM.insideConvex(phone.outlinePoly, p.x, p.y, 3)
-                }
-
-                onPressed: mouse => {
-                    if (overPhone(mouse.x, mouse.y)) {
-                        mouse.accepted = false
-                        return
-                    }
-                    console.log("sekaipop click-away: pressed beside the phone, inside its box")
-                    root.close()
-                }
-            }
-
-            // The peeking tip (root.peeking): over the whole window, so every press
-            // the window takes while it is a peek opens the phone, wherever it lands:
-            // on the tip, or above it while the phone bounces up (the window takes
-            // the mouse there too, railHost), or on a tip that is dropping. The phone
-            // itself takes nothing meanwhile (its `enabled`). Its hover holds the
-            // peek up (peekLeave), and brings a dropping one back.
-            // It opens on the release, never the press: opening disables this
-            // area, and an area disabled while its press is being delivered lets
-            // that same press go on to what is under it.
-            MouseArea {
-                id: peekTouch
-
-                anchors.fill: parent
-                z: 1000
-                enabled: root.peeking
-                hoverEnabled: true
-                acceptedButtons: Qt.AllButtons
-                cursorShape: Qt.PointingHandCursor
-                onPressed: mouse => mouse.accepted = true
-                onReleased: root.claimPeek()
-                onContainsMouseChanged: {
-                    if (containsMouse && root.peeking && !root.peekUp)
-                        root.peekUp = true
-                }
+                width: stage.quickInput ? restRect.width + (root.flat2d ? phone.powerStick : phone.buttonStick) * win.fit : 0
+                height: stage.quickInput ? Math.max(0, restRect.height - drop) : 0
             }
 
             // Where the Settings phone stands when it's up, in the middle of the
@@ -2681,22 +2331,19 @@ Scope {
                     // then its screen's middle (flipCX / flipCY) travels to the
                     // middle of the monitor and its size follows the turn
                     // (all of it the plain old numbers while stage.flip is 0).
-                    // x / y / scale change many times per frame during a turn (flip, lift,
-                    // buzz... each feed them), and every change walks all the items below.
-                    // Delayed: once per frame.
-                    Binding { target: phone; property: "x"; value: stage.buzzX + stage.flipCX - restRect.x - phone.screenCenterX * stage.quickScale + stage.snapX; delayed: true }
-                    Binding { target: phone; property: "y"; value: stage.lift + stage.rise + stage.buzzY + stage.flipCY - restRect.y - phone.screenCenterY * stage.quickScale + stage.snapY; delayed: true }
-                    Binding { target: phone; property: "scale"; value: stage.quickScale; delayed: true }
+                    x: stage.buzzX + stage.flipCX - restRect.x - phone.screenCenterX * stage.quickScale + stage.snapX
+                    y: stage.lift + stage.rise + stage.buzzY + stage.flipCY - restRect.y - phone.screenCenterY * stage.quickScale + stage.snapY
                     transformOrigin: Item.TopLeft
+                    scale: stage.quickScale
 
                     // Gone once the Settings have taken its place.
                     opacity: stage.quickAlpha
                     visible: opacity > 0.001
-                    enabled: stage.flip === 0 && !stage.flipping && !root.peeking
+                    enabled: stage.flip === 0 && !stage.flipping
 
                     // Closed for a while: the phone gives its layer buffers back
                     // (PhoneBody `warm`); they are back before the first frame.
-                    windowShown: win.shown
+                    windowShown: win.visible
 
                     // Drawn on the light settings while it moves (and while
                     // it's out of sight, so the first frame of the pull-out
@@ -2710,13 +2357,13 @@ Scope {
                     // smooth but visibly pixelated the frame for
                     // something that small.
                     moving: enterAnim.running || exitAnim.running
-                            || exitDelay.running || !win.shown || stage.flipping || ring.running
+                            || exitDelay.running || !win.visible || stage.flipping || ring.running
                             || root.routing
                     busy: PanelActivity.busy
 
                     // Rolled up to a quarter turn on its way into the Settings:
                     // its picture has to be big enough to hold that.
-                    turnRoll: (stage.flipping || (root.ringKeepsLite && ring.running)) ? -90 : 0
+                    turnRoll: stage.flipping ? -90 : 0
 
                     // Turned while it's coming out of / going into the
                     // pocket. These change what's drawn, not the size...
@@ -2753,16 +2400,10 @@ Scope {
                         // drawn at (see PhoneBody.renderScale above), for
                         // the face's own masked banner / avatar layers.
                         renderScale: phone.renderScale
-                        wallpaperPath: PanelImages.phoneWallpaperFor(root.targetScreen ? root.targetScreen.name : "")
                         bannerSource: PanelImages.banner !== "" ? PanelImages.banner : root.bannerSource
                         avatarSource: PanelImages.avatar !== "" ? PanelImages.avatar : root.avatarSource
-                        bannerFraming: PanelImages.banner !== "" ? PanelImages.framingFor("banner") : null
-                        avatarFraming: PanelImages.avatar !== "" ? PanelImages.framingFor("avatar") : null
-                        wallpaperFraming: PanelImages.phoneMode === "picture" ? PanelImages.framingFor("phone") : null
-                        onBannerPickRequested: PanelImages.pick("banner", root.targetScreen ? root.targetScreen.name : "")
-                        onAvatarPickRequested: PanelImages.pick("avatar", root.targetScreen ? root.targetScreen.name : "")
-                        onBannerFrameRequested: PanelImages.frame("banner", false, root.targetScreen ? root.targetScreen.name : "")
-                        onAvatarFrameRequested: PanelImages.frame("avatar", false, root.targetScreen ? root.targetScreen.name : "")
+                        onBannerPickRequested: PanelImages.pick("banner")
+                        onAvatarPickRequested: PanelImages.pick("avatar")
                         onBannerResetRequested: PanelImages.clear("banner")
                         onAvatarResetRequested: PanelImages.clear("avatar")
 
@@ -2787,7 +2428,6 @@ Scope {
                         brightness: root.source.brightness
                         gamma: root.source.gamma
                         keepAwakeOn: root.source.keepAwakeOn
-                        keepAwakeMode: root.source.keepAwakeOn ? root.source.keepAwakeMode : "off"
                         notificationsOn: root.source.notificationsOn
                         editing: root.source.editing
                         nightLightOn: root.source.nightLightOn
@@ -2812,7 +2452,6 @@ Scope {
                         notifications: root.notificationSource.entries
                         alertEntry: root.notificationSource.toast
                         alertShown: root.notificationSource.toastActive
-                        alertOnly: root.alertUp && !root.open
                         visibleBottomLeft: win.faceCutoffLeftY
                         visibleBottomRight: win.faceCutoffRightY
                         visibleExtra: win.faceRevealLeft
@@ -2845,7 +2484,6 @@ Scope {
                         onBrightnessMoved: value => root.source.setBrightness(value)
                         onGammaMoved: value => root.source.setGamma(value)
                         onKeepAwakeToggled: root.source.toggleKeepAwake()
-                        onKeepAwakeModeRequested: m => root.source.setKeepAwake(m)
                         onNotificationsToggled: root.source.toggleNotifications()
                         onEditToggled: root.source.toggleEditing()
                         onNightLightToggled: root.source.toggleNightLight()
@@ -2875,10 +2513,6 @@ Scope {
                         // had already claimed the phone), but a hover has no
                         // press, so the phone was lowered before it was claimed.
                         onAlertActivated: {
-                            // Not in the middle of a press or a swipe on the phone (the
-                            // card's hover timer can run out while you drag it away).
-                            if (alertTouch.busy)
-                                return
                             root.claim()
                             root.notificationSource.hideToast()
                         }
@@ -3051,9 +2685,9 @@ Scope {
                     // the bounce moves away from.
                     x: win.railMinX * win.fit
                     y: win.railMinY * win.fit - root.bounce * win.fit
-                       + root.lowLift
-                    width: stage.takesMouse ? (win.railMaxX - win.railMinX) * win.fit : 0
-                    height: stage.takesMouse ? (win.railMaxY - win.railMinY) * win.fit + root.bounce * win.fit * 2 : 0
+                       + (root.alertMode ? win.alertLift : 0)
+                    width: stage.quickInput ? (win.railMaxX - win.railMinX) * win.fit : 0
+                    height: stage.quickInput ? (win.railMaxY - win.railMinY) * win.fit + root.bounce * win.fit * 2 : 0
                 }
 
                 Item {
@@ -3101,77 +2735,18 @@ Scope {
                     }
                 }
 
-                // A phone that only came up for a notification (on top of it, so it sees
-                // every press first; off the moment the phone is a normal open one):
-                //   click         it stays (claim()), on the release, and only when
-                //                 nothing was dragged: the press still carries on to
-                //                 the button / slider under it, so that click does its
-                //                 job too. (It used to claim on the press, which left
-                //                 no way to swipe it away.)
-                //   swipe down    back down at once (the notification stays in the list)
-                //   middle click  the same
-                //   right click   back down, and the notification is removed
-                Item {
-                    id: alertTouch
+                // Any press on a phone that only came up for a notification
+                // makes it stay (claim()) — then lets the press carry on to
+                // whatever button / slider is under it, so that click still
+                // does its job. Off the moment the phone is a normal open
+                // one, so it never gets in the way after that.
+                MouseArea {
                     anchors.fill: parent
                     enabled: root.alertUp && !root.open
-
-                    // Down far enough to mean it (design px on the phone's face).
-                    readonly property real swipeAway: 40
-                    // A button is held or a swipe is going on: the card's hover-to-open
-                    // waits (onAlertActivated).
-                    readonly property bool busy: leftTap.pressed || middleTap.pressed || rightTap.pressed || alertSwipe.active
-
-                    function putAway() {
-                        root.notificationSource.hideToast()
-                    }
-
-                    function removeIt() {
-                        const t = root.notificationSource.toast
-                        if (t && t.key !== undefined)
-                            root.notificationSource.dismiss(t.key)
-                        root.notificationSource.hideToast()
-                    }
-
-                    // Passive: the button under it still gets the press, and a drag
-                    // past the threshold cancels the tap.
-                    TapHandler {
-                        id: leftTap
-                        acceptedButtons: Qt.LeftButton
-                        gesturePolicy: TapHandler.DragThreshold
-                        onTapped: root.claim()
-                    }
-
-                    // Exclusive: the card under it doesn't act on these as well.
-                    TapHandler {
-                        id: middleTap
-                        acceptedButtons: Qt.MiddleButton
-                        gesturePolicy: TapHandler.ReleaseWithinBounds
-                        onTapped: alertTouch.putAway()
-                    }
-
-                    TapHandler {
-                        id: rightTap
-                        acceptedButtons: Qt.RightButton
-                        gesturePolicy: TapHandler.ReleaseWithinBounds
-                        onTapped: alertTouch.removeIt()
-                    }
-
-                    // Takes over only once the pointer has moved past the drag
-                    // threshold (the button's press is then cancelled, and so is the
-                    // tap above); let go far enough down and the phone goes away.
-                    DragHandler {
-                        id: alertSwipe
-                        target: null
-                        xAxis.enabled: false
-                        property real lastY: 0
-                        onActiveTranslationChanged: lastY = activeTranslation.y
-                        onActiveChanged: {
-                            if (active)
-                                lastY = 0
-                            else if (lastY > alertTouch.swipeAway)
-                                alertTouch.putAway()
-                        }
+                    propagateComposedEvents: true
+                    onPressed: mouse => {
+                        root.claim()
+                        mouse.accepted = false
                     }
                 }
             }
@@ -3211,10 +2786,9 @@ Scope {
                 tilt: stage.sTilt
                 wob: stage.wob
 
-                moving: settingsEnter.running || settingsExit.running || stage.flipping || ring.running || !win.shown
+                moving: settingsEnter.running || settingsExit.running || stage.flipping || ring.running || !win.visible
                 busy: PanelActivity.busy
                 turning: stage.flipping
-                turnHold: root.ringKeepsLite && ring.running
 
                 // Nothing on it takes a click until it has settled (or while it is going).
                 enabled: root.settingsOpen && stage.flip >= 1 && !stage.flipping
@@ -3236,11 +2810,6 @@ Scope {
                 onDesktopEditRequested: {
                     root.close()
                     editDelay.restart()
-                }
-
-                onKeybindsRequested: {
-                    root.close()
-                    keybindsDelay.restart()
                 }
             }
         }

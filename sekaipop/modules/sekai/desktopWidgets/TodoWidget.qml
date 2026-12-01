@@ -46,9 +46,6 @@ import qs.modules.sekai.editMode
 PanelWindow {
     id: win
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(screen)
-
     function resetPosition(): void {
         TodoService.posX = -1;
         TodoService.posY = -1;
@@ -56,7 +53,7 @@ PanelWindow {
         TodoService.setPosition(card.x, card.y, win.uiScale);
     }
     // Which monitor it lives on, by name (`hyprctl monitors`), e.g. "DP-1".
-    // Empty = the monitor chosen for the To-Do (DesktopMonitors.qml).
+    // Empty = the first screen.
     property string monitor: ""
 
     readonly property int cardWidth: 320
@@ -73,11 +70,7 @@ PanelWindow {
     readonly property int smallContentH: 238
     readonly property int smallListH: win.smallContentH - 108
 
-    // `monitor` when it is set (a copy), else the monitor chosen for the To-Do (Settings → Desktop →
-    // Widgets, or the one it was added on in Edit Desktop). By name, so a reboot cannot swap them.
-    readonly property string wantedScreen: win.monitor !== "" ? win.monitor : DesktopMonitors.homeFor("todo")
-
-    screen: Quickshell.screens.find(s => s.name === win.wantedScreen) ?? DesktopMonitors.fallbackScreen
+    screen: Quickshell.screens.find(s => s.name === win.monitor) ?? Quickshell.screens[0]
 
     // This monitor's scale (scale.json / services/ShellScale.qml). The card
     // is drawn in design pixels inside a ScaleHost, so `roomW` x `roomH` is
@@ -191,7 +184,7 @@ PanelWindow {
     // on a card must not take it away. The shield blocks typing anyway. The one
     // exception is the To-Do while it is selected for editing: then it is
     // used like on the desktop, so it can take the keyboard to type a task.
-    WlrLayershell.keyboardFocus: (EditMode.active && EditMode.editTarget !== "todo") || !keys.wanted
+    WlrLayershell.keyboardFocus: (EditMode.active && EditMode.editTarget !== "todo")
         ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
@@ -416,11 +409,8 @@ PanelWindow {
     component IconBtn: Rectangle {
         id: btn
 
-        // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-        readonly property var mt: Theme.of(QsWindow.window)
-
         property string icon: ""
-        property color hoverColor: mt.accentMint
+        property color hoverColor: Theme.accentMint
         signal clicked()
 
         width: 26
@@ -433,7 +423,7 @@ PanelWindow {
         }
 
         MaterialIcon {
-            color: btnArea.containsMouse ? mt.colBorder : mt.pInk
+            color: btnArea.containsMouse ? Theme.colBorder : Theme.pInk
             anchors.centerIn: parent
             name: btn.icon
             size: 18
@@ -489,10 +479,10 @@ PanelWindow {
                 readonly property bool classicPanel: true
 
                 // Where the content starts: the pill's own border + ring, plus room.
-                readonly property int inset: mt.borderWidth + mt.outerRingWidth + 10
+                readonly property int inset: Theme.borderWidth + Theme.outerRingWidth + 10
 
                 width: win.cardWidth
-                height: col.implicitHeight + card.inset * 2 + mt.shadowOffset
+                height: col.implicitHeight + card.inset * 2 + Theme.shadowOffset
 
                 // Drop-and-settle bounce (kept for anything that wants to nudge the card).
                 property real bump: 1
@@ -528,11 +518,11 @@ PanelWindow {
                 // hard shadow as the bar and the dock.
                 Pill {
                     anchors.fill: parent
-                    cornerRadius: mt.radiusOuter
-                    ringWidth: mt.borderWidth + mt.outerRingWidth
-                    ringColorTop: mt.pSurfaceRing
+                    cornerRadius: Theme.radiusOuter
+                    ringWidth: Theme.borderWidth + Theme.outerRingWidth
+                    ringColorTop: Theme.pSurfaceRing
                     ringColorBottom: ringColorTop
-                    fillColor: mt.pSurface
+                    fillColor: Theme.pSurface
                 }
 
                 // Edit Desktop: outline, corner diamonds, a tag and a drag
@@ -610,15 +600,15 @@ PanelWindow {
                             width: 36
                             height: 36
                             radius: 11
-                            border.width: mt.borderWidth
-                            border.color: mt.pLine
+                            border.width: Theme.borderWidth
+                            border.color: Theme.pLine
                             gradient: Gradient {
-                                GradientStop { position: 0.0; color: mt.accentMint }
-                                GradientStop { position: 1.0; color: mt.accentCyan }
+                                GradientStop { position: 0.0; color: Theme.accentMint }
+                                GradientStop { position: 1.0; color: Theme.accentCyan }
                             }
 
                             MaterialIcon {
-                                color: mt.colBorder
+                                color: Theme.colBorder
                                 anchors.centerIn: parent
                                 name: "checklist"
                                 size: 22
@@ -634,19 +624,19 @@ PanelWindow {
 
                             Text {
                                 text: "To-Do"
-                                color: mt.pInk
-                                font.family: mt.fontFamily
+                                color: Theme.pInk
+                                font.family: Theme.fontFamily
                                 font.pixelSize: 18
                                 font.weight: Font.ExtraBold
-                                font.styleName: mt.fontStyleBold
+                                font.styleName: Theme.fontStyleBold
                             }
 
                             Text {
                                 text: TodoService.total === 0 ? "nothing yet"
                                     : TodoService.doneCount === TodoService.total ? "all done!"
                                     : (TodoService.total - TodoService.doneCount) + " left"
-                                color: mt.pInkSub
-                                font.family: mt.fontFamily
+                                color: Theme.pInkSub
+                                font.family: Theme.fontFamily
                                 font.pixelSize: 11
                                 font.weight: Font.DemiBold
                             }
@@ -661,8 +651,8 @@ PanelWindow {
                             height: 26
                             radius: 13
                             border.width: 2
-                            border.color: mt.pLine
-                            color: clearAreaSmall.containsMouse ? mt.irisColorPink : mt.pSurface
+                            border.color: Theme.pLine
+                            color: clearAreaSmall.containsMouse ? Theme.irisColorPink : Theme.pSurface
 
                             Behavior on color {
                                 ColorAnimation { duration: 120 }
@@ -672,11 +662,11 @@ PanelWindow {
                                 id: clearTextSmall
                                 anchors.centerIn: parent
                                 text: "clear done (" + TodoService.doneCount + ")"
-                                color: clearAreaSmall.containsMouse ? mt.colBorder : mt.pInk
-                                font.family: mt.fontFamily
+                                color: clearAreaSmall.containsMouse ? Theme.colBorder : Theme.pInk
+                                font.family: Theme.fontFamily
                                 font.pixelSize: 11
                                 font.weight: Font.ExtraBold
-                                font.styleName: mt.fontStyleBold
+                                font.styleName: Theme.fontStyleBold
                             }
 
                             MouseArea {
@@ -694,7 +684,7 @@ PanelWindow {
                         width: col.width
                         height: 2
                         radius: 1
-                        color: mt.pSurfaceDivider
+                        color: Theme.pSurfaceDivider
                     }
 
                     // ===== empty state =====
@@ -705,8 +695,8 @@ PanelWindow {
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                         text: "add your first task below"
-                        color: mt.pInkSub
-                        font.family: mt.fontFamily
+                        color: Theme.pInkSub
+                        font.family: Theme.fontFamily
                         font.pixelSize: 13
                         font.weight: Font.DemiBold
                     }
@@ -937,7 +927,7 @@ PanelWindow {
                                 Rectangle {
                                     anchors.fill: parent
                                     radius: 10
-                                    color: mt.pSurfaceHover
+                                    color: Theme.pSurfaceHover
                                     opacity: row.hot || row.editing ? 1 : 0
 
                                     Behavior on opacity {
@@ -952,9 +942,9 @@ PanelWindow {
                                     anchors.fill: parent
                                     radius: 10
                                     visible: list.dragFrom === row.index
-                                    color: mt.pSurfaceHover
+                                    color: Theme.pSurfaceHover
                                     border.width: 2
-                                    border.color: mt.pLine
+                                    border.color: Theme.pLine
                                 }
 
                                 // The checkbox: navy outline, mint-to-cyan when ticked.
@@ -965,9 +955,9 @@ PanelWindow {
                                     width: 22
                                     height: 22
                                     radius: 7
-                                    color: mt.pSurface
+                                    color: Theme.pSurface
                                     border.width: 2.5
-                                    border.color: mt.pLine
+                                    border.color: Theme.pLine
 
                                     Rectangle {
                                         anchors.fill: parent
@@ -975,8 +965,8 @@ PanelWindow {
                                         radius: box.radius - box.border.width
                                         opacity: row.done ? 1 : 0
                                         gradient: Gradient {
-                                            GradientStop { position: 0.0; color: mt.accentMint }
-                                            GradientStop { position: 1.0; color: mt.accentCyan }
+                                            GradientStop { position: 0.0; color: Theme.accentMint }
+                                            GradientStop { position: 1.0; color: Theme.accentCyan }
                                         }
 
                                         Behavior on opacity {
@@ -985,7 +975,7 @@ PanelWindow {
                                     }
 
                                     MaterialIcon {
-                                        color: mt.colBorder
+                                        color: Theme.colBorder
                                         anchors.centerIn: parent
                                         name: "check"
                                         size: 16
@@ -1017,8 +1007,8 @@ PanelWindow {
                                     visible: !row.editing
                                     text: row.title
                                     wrapMode: Text.Wrap
-                                    color: row.done ? mt.pInkSub : mt.pInk
-                                    font.family: mt.fontFamily
+                                    color: row.done ? Theme.pInkSub : Theme.pInk
+                                    font.family: Theme.fontFamily
                                     font.pixelSize: 14
                                     font.weight: Font.DemiBold
                                     font.strikeout: row.done
@@ -1041,10 +1031,10 @@ PanelWindow {
                                     visible: row.editing
                                     wrapMode: TextInput.Wrap
                                     selectByMouse: true
-                                    color: mt.pInk
-                                    selectionColor: mt.accentCyan
-                                    selectedTextColor: mt.colBorder
-                                    font.family: mt.fontFamily
+                                    color: Theme.pInk
+                                    selectionColor: Theme.accentCyan
+                                    selectedTextColor: Theme.colBorder
+                                    font.family: Theme.fontFamily
                                     font.pixelSize: 14
                                     font.weight: Font.DemiBold
 
@@ -1064,7 +1054,7 @@ PanelWindow {
                                     width: editor.width
                                     height: 2
                                     radius: 1
-                                    color: mt.accentCyan
+                                    color: Theme.accentCyan
                                 }
 
                                 // Grip / edit / delete, floating over the right end of the row on hover
@@ -1077,7 +1067,7 @@ PanelWindow {
                                     width: actionRow.width + 4
                                     height: 26
                                     radius: 10
-                                    color: mt.pSurfaceHover
+                                    color: Theme.pSurfaceHover
                                     // Hidden while the text is being edited (no bin, no grip,
                                     // no pencil there): Enter saves and Esc cancels.
                                     opacity: !row.editing && (row.hot || list.dragFrom === row.index) ? 1 : 0
@@ -1100,14 +1090,14 @@ PanelWindow {
                                             width: 26
                                             height: 26
                                             radius: 9
-                                            color: gripArea.containsMouse || gripArea.pressed ? mt.accentCyan : "transparent"
+                                            color: gripArea.containsMouse || gripArea.pressed ? Theme.accentCyan : "transparent"
 
                                             Behavior on color {
                                                 ColorAnimation { duration: 120 }
                                             }
 
                                             MaterialIcon {
-                                                color: gripArea.containsMouse || gripArea.pressed ? mt.colBorder : mt.pInk
+                                                color: gripArea.containsMouse || gripArea.pressed ? Theme.colBorder : Theme.pInk
                                                 anchors.centerIn: parent
                                                 name: "drag_indicator"
                                                 size: 18
@@ -1138,13 +1128,13 @@ PanelWindow {
 
                                         IconBtn {
                                             icon: "edit"
-                                            hoverColor: mt.accentMint
+                                            hoverColor: Theme.accentMint
                                             onClicked: row.beginEdit()
                                         }
 
                                         IconBtn {
                                             icon: "delete"
-                                            hoverColor: mt.irisColorPink
+                                            hoverColor: Theme.irisColorPink
                                             onClicked: TodoService.remove(row.index)
                                         }
                                     }
@@ -1160,7 +1150,7 @@ PanelWindow {
                             width: 4
                             height: Math.max(20, list.visibleArea.heightRatio * listBox.height)
                             radius: 2
-                            color: mt.pLine
+                            color: Theme.pLine
                             opacity: 0.35
                         }
 
@@ -1180,15 +1170,15 @@ PanelWindow {
                                 width: parent.width
                                 height: parent.height
                                 radius: 10
-                                color: mt.pLineShadow
+                                color: Theme.pLineShadow
                             }
 
                             Rectangle {
                                 anchors.fill: parent
                                 radius: 10
-                                color: mt.pSurface
+                                color: Theme.pSurface
                                 border.width: 2.5
-                                border.color: mt.pLine
+                                border.color: Theme.pLine
                             }
 
                             Rectangle {
@@ -1198,9 +1188,9 @@ PanelWindow {
                                 width: 22
                                 height: 22
                                 radius: 7
-                                color: mt.pSurface
+                                color: Theme.pSurface
                                 border.width: 2.5
-                                border.color: mt.pLine
+                                border.color: Theme.pLine
 
                                 Rectangle {
                                     anchors.fill: parent
@@ -1208,14 +1198,14 @@ PanelWindow {
                                     radius: ghostBox.radius - ghostBox.border.width
                                     visible: list.dragDone
                                     gradient: Gradient {
-                                        GradientStop { position: 0.0; color: mt.accentMint }
-                                        GradientStop { position: 1.0; color: mt.accentCyan }
+                                        GradientStop { position: 0.0; color: Theme.accentMint }
+                                        GradientStop { position: 1.0; color: Theme.accentCyan }
                                     }
                                 }
 
                                 MaterialIcon {
                                     visible: list.dragDone
-                                    color: mt.colBorder
+                                    color: Theme.colBorder
                                     anchors.centerIn: parent
                                     name: "check"
                                     size: 16
@@ -1229,8 +1219,8 @@ PanelWindow {
                                 width: ghost.width - 40 - 10   // same as a row's label, so it wraps the same
                                 text: list.dragTitle
                                 wrapMode: Text.Wrap
-                                color: list.dragDone ? mt.pInkSub : mt.pInk
-                                font.family: mt.fontFamily
+                                color: list.dragDone ? Theme.pInkSub : Theme.pInk
+                                font.family: Theme.fontFamily
                                 font.pixelSize: 14
                                 font.weight: Font.DemiBold
                                 font.strikeout: list.dragDone
@@ -1244,11 +1234,11 @@ PanelWindow {
                                 width: 26
                                 height: 26
                                 radius: 9
-                                color: mt.pSurface
+                                color: Theme.pSurface
 
                                 MaterialIcon {
                                     anchors.centerIn: parent
-                                    color: mt.pInk
+                                    color: Theme.pInk
                                     name: "drag_indicator"
                                     size: 18
                                     weight: 600
@@ -1263,9 +1253,9 @@ PanelWindow {
                         width: col.width
                         height: 40
                         radius: 12
-                        color: addInput.activeFocus ? mt.pSurface : mt.pSurfaceHover
+                        color: addInput.activeFocus ? Theme.pSurface : Theme.pSurfaceHover
                         border.width: 2.5
-                        border.color: mt.pLine
+                        border.color: Theme.pLine
 
                         Behavior on color {
                             ColorAnimation { duration: 120 }
@@ -1288,10 +1278,10 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             clip: true
                             selectByMouse: true
-                            color: mt.pInk
-                            selectionColor: mt.accentCyan
-                            selectedTextColor: mt.colBorder
-                            font.family: mt.fontFamily
+                            color: Theme.pInk
+                            selectionColor: Theme.accentCyan
+                            selectedTextColor: Theme.colBorder
+                            font.family: Theme.fontFamily
                             font.pixelSize: 14
                             font.weight: Font.DemiBold
 
@@ -1305,7 +1295,7 @@ PanelWindow {
                                 visible: addInput.text === ""
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "add a task…"
-                                color: mt.pInkSub
+                                color: Theme.pInkSub
                                 font: addInput.font
                             }
                         }
@@ -1319,11 +1309,11 @@ PanelWindow {
                             height: 30
                             radius: 9
                             border.width: 2.5
-                            border.color: mt.pLine
+                            border.color: Theme.pLine
                             scale: addArea.pressed ? 0.9 : 1
                             gradient: Gradient {
-                                GradientStop { position: 0.0; color: mt.accentMint }
-                                GradientStop { position: 1.0; color: mt.accentCyan }
+                                GradientStop { position: 0.0; color: Theme.accentMint }
+                                GradientStop { position: 1.0; color: Theme.accentCyan }
                             }
 
                             Behavior on scale {
@@ -1339,7 +1329,7 @@ PanelWindow {
                             }
 
                             MaterialIcon {
-                                color: mt.colBorder
+                                color: Theme.colBorder
                                 anchors.centerIn: parent
                                 name: "add"
                                 size: 20
@@ -1369,8 +1359,8 @@ PanelWindow {
                             height: 26
                             radius: 13
                             border.width: 2
-                            border.color: mt.pLine
-                            color: clearArea.containsMouse ? mt.irisColorPink : mt.pSurface
+                            border.color: Theme.pLine
+                            color: clearArea.containsMouse ? Theme.irisColorPink : Theme.pSurface
 
                             Behavior on color {
                                 ColorAnimation { duration: 120 }
@@ -1380,11 +1370,11 @@ PanelWindow {
                                 id: clearText
                                 anchors.centerIn: parent
                                 text: "clear done (" + TodoService.doneCount + ")"
-                                color: clearArea.containsMouse ? mt.colBorder : mt.pInk
-                                font.family: mt.fontFamily
+                                color: clearArea.containsMouse ? Theme.colBorder : Theme.pInk
+                                font.family: Theme.fontFamily
                                 font.pixelSize: 11
                                 font.weight: Font.ExtraBold
-                                font.styleName: mt.fontStyleBold
+                                font.styleName: Theme.fontStyleBold
                             }
 
                             MouseArea {
@@ -1401,10 +1391,5 @@ PanelWindow {
             }
         }
     }
-    }
-
-    // Asks for the keyboard only under the pointer or while typing (issue #72).
-    KeysOnPoint {
-        id: keys
     }
 }

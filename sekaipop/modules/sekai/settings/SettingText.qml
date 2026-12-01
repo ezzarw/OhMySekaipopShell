@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
 
@@ -18,9 +17,6 @@ import qs.modules.common.widgets
 Item {
     id: root
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
-
     property string label: ""
     property string sublabel: ""
     property string value: ""
@@ -30,15 +26,6 @@ Item {
 
     signal submitted(string text)
     signal cleared()
-    // Every keystroke, for a field that searches as you type (App fonts).
-    signal edited(string text)
-
-    // Back to `value`, and the keyboard let go, without sending `submitted`: for a field
-    // whose choice was made somewhere else (a match picked under it).
-    function reset() {
-        input.text = root.value
-        input.focus = false
-    }
 
     width: parent ? parent.width : 600
     height: Math.max(labelColumn.implicitHeight, 58)
@@ -46,25 +33,25 @@ Item {
     Column {
         id: labelColumn
         y: Math.max(0, (root.height - implicitHeight) / 2)
-        width: Math.max(0, root.labelWidth - 14)
+        width: root.labelWidth - 14
         spacing: 2
 
         Text {
             width: parent.width
             text: root.label
-            color: mt.pInk
-            font.family: mt.fontFamily
+            color: Theme.pInk
+            font.family: Theme.fontFamily
             font.pixelSize: 18
             font.weight: Font.ExtraBold
-            font.styleName: mt.fontStyleBold
+            font.styleName: Theme.fontStyleBold
             wrapMode: Text.WordWrap
         }
         Text {
             visible: root.sublabel !== ""
             width: parent.width
             text: root.sublabel
-            color: mt.pInkSub
-            font.family: mt.fontFamily
+            color: Theme.pInkSub
+            font.family: Theme.fontFamily
             font.pixelSize: 14
             wrapMode: Text.WordWrap
         }
@@ -76,10 +63,10 @@ Item {
         x: root.labelWidth
         y: Math.max(0, (root.height - height) / 2)
         width: root.width - root.labelWidth - (root.clearable ? 58 : 0)
-        height: 46 + mt.shadowOffset
+        height: 46 + Theme.shadowOffset
         cornerRadius: 16
         ringWidth: 4
-        fillColor: mt.pSurface
+        fillColor: Theme.pSurface
 
         MouseArea {
             anchors.fill: parent
@@ -96,14 +83,13 @@ Item {
             clip: true
             selectByMouse: true
             text: root.value
-            color: mt.pInk
-            selectionColor: mt.accentCyan
-            selectedTextColor: mt.colBorder
-            font.family: mt.fontFamily
+            color: Theme.pInk
+            selectionColor: Theme.accentCyan
+            selectedTextColor: Theme.colBorder
+            font.family: Theme.fontFamily
             font.pixelSize: 17
             font.weight: Font.DemiBold
 
-            onTextEdited: root.edited(input.text)
             onAccepted: {
                 root.submitted(input.text.trim())
                 input.focus = false
@@ -121,7 +107,7 @@ Item {
                 visible: input.text === "" && !input.activeFocus
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.placeholder
-                color: mt.pInkSub
+                color: Theme.pInkSub
                 font: input.font
             }
         }

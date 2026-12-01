@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
 
@@ -8,9 +7,6 @@ import qs.modules.common.widgets
 // DockShelfCard.qml, which sets the size.
 Item {
     id: root
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
 
     required property var item
     required property color tint
@@ -23,7 +19,7 @@ Item {
         width: parent.width
         height: parent.height
         radius: 4
-        color: mt.lineShadow
+        color: Theme.lineShadow
         antialiasing: true
     }
 
@@ -32,20 +28,20 @@ Item {
         anchors.fill: parent
         radius: 4
         color: "#3A3D5C"
-        border.width: mt.borderWidth
-        border.color: mt.line
+        border.width: Theme.borderWidth
+        border.color: Theme.line
         antialiasing: true
 
         // a coloured band at each end
         Repeater {
-            model: [mt.borderWidth + 2, shell.height - mt.borderWidth - 8]
+            model: [Theme.borderWidth + 2, shell.height - Theme.borderWidth - 8]
 
             Rectangle {
                 required property real modelData
 
-                x: mt.borderWidth + 2
+                x: Theme.borderWidth + 2
                 y: modelData
-                width: shell.width - 2 * (mt.borderWidth + 2)
+                width: shell.width - 2 * (Theme.borderWidth + 2)
                 height: 6
                 radius: 2
                 color: root.tint
@@ -69,7 +65,7 @@ Item {
             text: "VHS"
             color: "white"
             opacity: root.lifted ? 0 : 0.85
-            font.family: mt.fontFamily
+            font.family: Theme.fontFamily
             font.pixelSize: 9
             font.weight: Font.ExtraBold
 
@@ -88,7 +84,7 @@ Item {
             radius: 3
             color: "#FFFFFF"
             border.width: 1.5
-            border.color: mt.line
+            border.color: Theme.line
             antialiasing: true
             opacity: root.lifted ? 0 : 1
 
@@ -109,7 +105,7 @@ Item {
                 maximumLineCount: 1
                 text: root.item.name
                 color: "#2B2D42"
-                font.family: mt.fontFamily
+                font.family: Theme.fontFamily
                 font.pixelSize: 9
                 font.weight: Font.ExtraBold
             }

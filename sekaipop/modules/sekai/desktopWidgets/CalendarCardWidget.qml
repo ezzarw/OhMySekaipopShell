@@ -61,56 +61,19 @@ import qs.modules.sekai.editMode
 PanelWindow {
     id: win
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(screen)
-
     function resetPosition(): void {
-        win.clearSpot();
+        CalendarCardService.posX = -1;
+        CalendarCardService.posY = -1;
         win.place();
-        win.saveSpot(card.x, card.y);
+        CalendarCardService.setPosition(card.x, card.y, win.screen ? win.screen.name : "", win.uiScale);
     }
     // Which monitor it lives on, by name (`hyprctl monitors`), e.g. "DP-1".
     // Empty = the monitor the card was last dropped on (remembered in
     // CalendarCardService), or the first screen if it has never been moved.
     property string monitor: ""
 
-    // A copy on another monitor (WidgetClones.qml): the same widget, with a spot of its own. The main
-    // copy keeps its spot in the service as before.
-    property bool clone: false
-
-    readonly property var cloneSpot: win.clone ? WidgetClones.spot("calendarcard", win.wantedScreen) : null
-    readonly property bool spotReady: win.clone ? (WidgetClones.loaded && win.cloneSpot !== null) : CalendarCardService.loaded
-    readonly property real spotX: win.clone ? (win.cloneSpot ? win.cloneSpot.x : -1) : CalendarCardService.posX
-    readonly property real spotY: win.clone ? (win.cloneSpot ? win.cloneSpot.y : -1) : CalendarCardService.posY
-    readonly property real spotScale: win.clone ? (win.cloneSpot ? win.cloneSpot.scale : 0) : CalendarCardService.posScale
-
-    function saveSpot(x, y): void {
-        if (win.clone)
-            WidgetClones.setSpot("calendarcard", win.wantedScreen, x, y, win.uiScale)
-        else
-            CalendarCardService.setPosition(x, y, win.screen ? win.screen.name : "", win.uiScale)
-    }
-
-    function clearSpot(): void {
-        if (win.clone) {
-            WidgetClones.clearSpot("calendarcard", win.wantedScreen)
-        } else {
-            CalendarCardService.posX = -1
-            CalendarCardService.posY = -1
-        }
-    }
-
-    function fixSpotScale(): void {
-        if (win.clone) {
-            WidgetClones.setSpot("calendarcard", win.wantedScreen, win.spotX, win.spotY, win.uiScale)
-        } else {
-            CalendarCardService.posScale = win.uiScale
-            CalendarCardService.persist()
-        }
-    }
-
     readonly property string wantedScreen: win.monitor !== "" ? win.monitor : CalendarCardService.screenName
-    screen: Quickshell.screens.find(s => s.name === win.wantedScreen) ?? DesktopMonitors.fallbackScreen
+    screen: Quickshell.screens.find(s => s.name === win.wantedScreen) ?? Quickshell.screens[0]
 
     // This monitor's scale (scale.json / services/ShellScale.qml). The card is
     // drawn in design pixels inside a ScaleHost, so `roomW` x `roomH` is the
@@ -216,7 +179,7 @@ PanelWindow {
     // Not while editing: the shelf keeps the keyboard then (Esc), and a click on a card must
     // not take it away. The exception is this card while it is selected for editing: then it
     // is used like on the desktop, so it can take the keyboard to type an event.
-    WlrLayershell.keyboardFocus: (EditMode.active && EditMode.editTarget !== "calendarcard") || !keys.wanted
+    WlrLayershell.keyboardFocus: (EditMode.active && EditMode.editTarget !== "calendarcard")
         ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
@@ -305,13 +268,13 @@ PanelWindow {
     readonly property var hoverCell: win.hoverIndex >= 0 && win.hoverIndex < win.cells.length ? win.cells[win.hoverIndex] : null
 
     // Weekends, late deadlines and near ones (the bar calendar's coral on the dark looks).
-    readonly property color weekendInk: mt.dark ? "#ff8fa3" : "#e0575b"
+    readonly property color weekendInk: Theme.dark ? "#ff8fa3" : "#e0575b"
     readonly property color alertInk: win.weekendInk
-    readonly property color alertText: mt.dark ? mt.colBorder : "#ffffff"
-    readonly property color soonInk: mt.dark ? "#ffc266" : "#f0a030"
+    readonly property color alertText: Theme.dark ? Theme.colBorder : "#ffffff"
+    readonly property color soonInk: Theme.dark ? "#ffc266" : "#f0a030"
 
     function attr(i) {
-        return Qt.color(mt.attributeColors[Math.max(0, Math.min(mt.attributeColors.length - 1, i))])
+        return Qt.color(Theme.attributeColors[Math.max(0, Math.min(Theme.attributeColors.length - 1, i))])
     }
 
     // `base` with `c` washed over it at `a` (0..1).
@@ -325,7 +288,7 @@ PanelWindow {
             return win.alertInk
         if (st === "soon")
             return win.soonInk
-        return mt.pInkSub
+        return Theme.pInkSub
     }
 
     // ===== paging and selecting =====
@@ -445,8 +408,8 @@ PanelWindow {
 
     Gradient {
         id: accentGradient
-        GradientStop { position: 0.0; color: mt.accentMint }
-        GradientStop { position: 1.0; color: mt.accentCyan }
+        GradientStop { position: 0.0; color: Theme.accentMint }
+        GradientStop { position: 1.0; color: Theme.accentCyan }
     }
 
     // ===== placement =====
@@ -457,16 +420,16 @@ PanelWindow {
         // still smaller than the card (the clamp below would put it at 0, 0).
         if (!force && (!CalendarCardService.loaded || win.roomW < card.width || win.roomH < card.height))
             return
-        let x = win.spotX
-        let y = win.spotY
+        let x = CalendarCardService.posX
+        let y = CalendarCardService.posY
         if (x < 0 || y < 0) {
             // The first spot: up on the right, clear of the bar.
             x = win.roomW - card.width - 48
             y = 72
-        } else if (win.spotScale > 0 && win.uiScale > 0) {
+        } else if (CalendarCardService.posScale > 0 && win.uiScale > 0) {
             // Saved at another shell scale: same spot on the screen, not the same
             // design pixels (the card keeps its top-left corner).
-            const k = win.spotScale / win.uiScale
+            const k = CalendarCardService.posScale / win.uiScale
             x *= k
             y *= k
         }
@@ -482,8 +445,10 @@ PanelWindow {
         id: settle
         interval: 300
         onTriggered: {
-            if (win.spotReady && win.spotX >= 0 && win.spotScale <= 0 && !dragArea.drag.active)
-                win.fixSpotScale()
+            if (CalendarCardService.loaded && CalendarCardService.posX >= 0 && CalendarCardService.posScale <= 0 && !dragArea.drag.active) {
+                CalendarCardService.posScale = win.uiScale
+                CalendarCardService.persist()
+            }
             if (!chrome.dragging && !dragArea.drag.active)
                 win.place(!win.placed && CalendarCardService.loaded)
         }
@@ -501,13 +466,6 @@ PanelWindow {
     Component.onCompleted: {
         win.reveal = win.want ? 1 : 0
         win.place()
-    }
-
-    // The spot of a copy changed (a drag, a reset): put the card there.
-    Connections {
-        target: WidgetClones
-        enabled: win.clone
-        function onSpotsChanged() { follow.restart() }
     }
 
     Connections {
@@ -570,7 +528,7 @@ PanelWindow {
     // Edit Desktop's shelf shows the card as it really looks: a picture of it, taken
     // every second while the mode is on (EditPreview.qml).
     EditPreview {
-        widgetId: win.clone ? "" : "calendarcard"
+        widgetId: "calendarcard"
         target: card
         pixelRatio: win.uiScale
     }
@@ -619,10 +577,10 @@ PanelWindow {
                 readonly property bool small: CalendarCardService.small
                 readonly property int contentW: card.small ? 286 : 312
                 readonly property int contentH: card.small ? 238 : col.implicitHeight
-                readonly property int inset: mt.borderWidth + mt.outerRingWidth + 10
+                readonly property int inset: Theme.borderWidth + Theme.outerRingWidth + 10
 
                 width: card.contentW + card.inset * 2
-                height: card.contentH + card.inset * 2 + mt.shadowOffset
+                height: card.contentH + card.inset * 2 + Theme.shadowOffset
 
                 scale: Math.max(0, win.reveal) * (win.placed ? 1 : 0)
                 opacity: win.reveal > 0.001 ? 1 : 0
@@ -644,11 +602,11 @@ PanelWindow {
                 // shadow as the bar, the dock, the To-Do card and the clock.
                 Pill {
                     anchors.fill: parent
-                    cornerRadius: mt.radiusOuter
-                    ringWidth: mt.borderWidth + mt.outerRingWidth
-                    ringColorTop: mt.pSurfaceRing
+                    cornerRadius: Theme.radiusOuter
+                    ringWidth: Theme.borderWidth + Theme.outerRingWidth
+                    ringColorTop: Theme.pSurfaceRing
                     ringColorBottom: ringColorTop
-                    fillColor: mt.pSurface
+                    fillColor: Theme.pSurface
                 }
 
                 // Edit Desktop: outline, corner diamonds, a tag and a drag shield
@@ -660,8 +618,8 @@ PanelWindow {
                     roomW: win.roomW
                     roomH: win.roomH
                     screenName: win.screen ? win.screen.name : ""
-                    onMoved: win.saveSpot(card.x, card.y)
-                    onRemoveRequested: EditMode.removeFrom("calendarcard", win.screen ? win.screen.name : "")
+                    onMoved: CalendarCardService.setPosition(card.x, card.y, win.screen ? win.screen.name : "", win.uiScale)
+                    onRemoveRequested: CalendarCardService.setShown(false)
                 }
 
                 // Left button: drag the card on the normal desktop, unless Lock all is on
@@ -689,7 +647,7 @@ PanelWindow {
                     drag.onActiveChanged: {
                         chrome.ownDrag = drag.active
                         if (!drag.active)
-                            win.saveSpot(card.x, card.y)
+                            CalendarCardService.setPosition(card.x, card.y, win.screen ? win.screen.name : "", win.uiScale)
                     }
 
                     // A click on the bare card takes the keyboard back from a box.
@@ -735,11 +693,11 @@ PanelWindow {
                                     y: 9
                                     width: 190
                                     elide: Text.ElideRight
-                                    color: Qt.rgba(mt.colBorder.r, mt.colBorder.g, mt.colBorder.b, 0.82)
-                                    font.family: mt.fontFamily
+                                    color: Qt.rgba(Theme.colBorder.r, Theme.colBorder.g, Theme.colBorder.b, 0.82)
+                                    font.family: Theme.fontFamily
                                     font.pixelSize: Math.round(10.5)
                                     font.weight: Font.ExtraBold
-                                    font.styleName: mt.fontStyleBold
+                                    font.styleName: Theme.fontStyleBold
                                     font.letterSpacing: 0.3
                                     text: {
                                         if (win.hoverCell) {
@@ -770,12 +728,12 @@ PanelWindow {
                                     width: 62
                                     height: 66
                                     cornerRadius: 31
-                                    ringWidth: mt.borderWidth + mt.whiteLine
+                                    ringWidth: Theme.borderWidth + Theme.whiteLine
                                     shadowDy: 4
                                     rotation: 6
                                     transformOrigin: Item.Center
                                     pressed: discArea.pressed
-                                    fillColor: mt.chipFill
+                                    fillColor: Theme.chipFill
 
                                     property real sx: 1
                                     property real sy: 1
@@ -794,20 +752,20 @@ PanelWindow {
                                         Text {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             text: CM.weekdayShort(win.today.getDay())
-                                            color: mt.dark ? mt.accentMint : mt.chipInk
-                                            font.family: mt.fontFamily
+                                            color: Theme.dark ? Theme.accentMint : Theme.chipInk
+                                            font.family: Theme.fontFamily
                                             font.pixelSize: 10
                                             font.weight: Font.ExtraBold
-                                            font.styleName: mt.fontStyleBold
+                                            font.styleName: Theme.fontStyleBold
                                         }
                                         Text {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             text: String(win.today.getDate())
-                                            color: mt.chipInk
-                                            font.family: mt.fontFamily
+                                            color: Theme.chipInk
+                                            font.family: Theme.fontFamily
                                             font.pixelSize: 28
                                             font.weight: Font.ExtraBold
-                                            font.styleName: mt.fontStyleBold
+                                            font.styleName: Theme.fontStyleBold
                                         }
                                     }
                                 }
@@ -853,10 +811,10 @@ PanelWindow {
                                 id: tallyProbe
                                 visible: false
                                 text: tab.label
-                                font.family: mt.fontFamily
+                                font.family: Theme.fontFamily
                                 font.pixelSize: 11
                                 font.weight: Font.ExtraBold
-                                font.styleName: mt.fontStyleBold
+                                font.styleName: Theme.fontStyleBold
                             }
 
                             Slant {
@@ -878,8 +836,8 @@ PanelWindow {
                                 height: 26
                                 skew: 0.2
                                 radius: 9
-                                color: win.summary.late > 0 ? win.alertInk : mt.chipFill
-                                borderColor: mt.pLine
+                                color: win.summary.late > 0 ? win.alertInk : Theme.chipFill
+                                borderColor: Theme.pLine
                                 borderWidth: 3
                             }
 
@@ -896,18 +854,18 @@ PanelWindow {
                                     fill: win.summary.late > 0 ? 1 : 0
                                     size: 15
                                     weight: 700
-                                    color: win.summary.late > 0 ? win.alertText : (mt.dark ? mt.accentMint : mt.colBorder)
+                                    color: win.summary.late > 0 ? win.alertText : (Theme.dark ? Theme.accentMint : Theme.colBorder)
                                 }
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: Math.max(0, tab.width - tab.lean - 36)
                                     elide: Text.ElideRight
                                     text: tab.label
-                                    color: win.summary.late > 0 ? win.alertText : mt.chipInk
-                                    font.family: mt.fontFamily
+                                    color: win.summary.late > 0 ? win.alertText : Theme.chipInk
+                                    font.family: Theme.fontFamily
                                     font.pixelSize: 11
                                     font.weight: Font.ExtraBold
-                                    font.styleName: mt.fontStyleBold
+                                    font.styleName: Theme.fontStyleBold
                                 }
                             }
 
@@ -942,11 +900,11 @@ PanelWindow {
                                     text: modelData
                                     // The weekend columns (Saturday = 6, Sunday = 0).
                                     readonly property int dow: (win.firstDay + index) % 7
-                                    color: dow === 0 || dow === 6 ? win.weekendInk : mt.pInkSub
-                                    font.family: mt.fontFamily
+                                    color: dow === 0 || dow === 6 ? win.weekendInk : Theme.pInkSub
+                                    font.family: Theme.fontFamily
                                     font.pixelSize: Math.round(10.5)
                                     font.weight: Font.ExtraBold
-                                    font.styleName: mt.fontStyleBold
+                                    font.styleName: Theme.fontStyleBold
                                 }
                             }
                         }
@@ -1011,7 +969,7 @@ PanelWindow {
                                         width: parent.width
                                         height: parent.height
                                         radius: 9
-                                        color: mt.pLineShadow
+                                        color: Theme.pLineShadow
                                         antialiasing: true
                                     }
 
@@ -1022,11 +980,11 @@ PanelWindow {
                                         radius: 9
                                         antialiasing: true
                                         border.width: cell.raised ? 2.5 : 0
-                                        border.color: mt.pLine
+                                        border.color: Theme.pLine
                                         color: {
-                                            const base = cell.hovered ? mt.pSurfaceHover : (cell.c.inMonth ? mt.pSurfaceHover : "transparent")
+                                            const base = cell.hovered ? Theme.pSurfaceHover : (cell.c.inMonth ? Theme.pSurfaceHover : "transparent")
                                             if (cell.marks.count > 0)
-                                                return win.wash(cell.c.inMonth ? mt.pSurfaceHover : mt.pSurface,
+                                                return win.wash(cell.c.inMonth ? Theme.pSurfaceHover : Theme.pSurface,
                                                                 win.attr(cell.marks.colors[0]), cell.c.inMonth ? 0.55 : 0.22)
                                             return base
                                         }
@@ -1040,11 +998,11 @@ PanelWindow {
                                         horizontalAlignment: Text.AlignHCenter
                                         text: String(cell.c.d)
                                         opacity: cell.c.inMonth ? 1 : 0.42
-                                        color: cell.c.isToday ? mt.colBorder : (cell.c.isWeekend ? win.weekendInk : mt.pInk)
-                                        font.family: mt.fontFamily
+                                        color: cell.c.isToday ? Theme.colBorder : (cell.c.isWeekend ? win.weekendInk : Theme.pInk)
+                                        font.family: Theme.fontFamily
                                         font.pixelSize: 13
                                         font.weight: Font.ExtraBold
-                                        font.styleName: mt.fontStyleBold
+                                        font.styleName: Theme.fontStyleBold
                                     }
 
                                     // One diamond per colour the day holds (three at most).
@@ -1066,7 +1024,7 @@ PanelWindow {
                                                 antialiasing: true
                                                 color: win.attr(modelData)
                                                 border.width: 1.5
-                                                border.color: mt.pLine
+                                                border.color: Theme.pLine
                                                 opacity: cell.c.inMonth ? 1 : 0.6
                                             }
                                         }
@@ -1129,11 +1087,11 @@ PanelWindow {
                                         }
                                         return "Coming up"
                                     }
-                                    color: mt.pInk
-                                    font.family: mt.fontFamily
+                                    color: Theme.pInk
+                                    font.family: Theme.fontFamily
                                     font.pixelSize: 15
                                     font.weight: Font.ExtraBold
-                                    font.styleName: mt.fontStyleBold
+                                    font.styleName: Theme.fontStyleBold
                                 }
 
                                 Text {
@@ -1150,8 +1108,8 @@ PanelWindow {
                                                 + (n === 0 ? "nothing on" : n + (n === 1 ? " entry" : " entries"))
                                         return n === 0 ? "nothing yet" : n + (n === 1 ? " entry ahead" : " entries ahead")
                                     }
-                                    color: mt.pInkSub
-                                    font.family: mt.fontFamily
+                                    color: Theme.pInkSub
+                                    font.family: Theme.fontFamily
                                     font.pixelSize: Math.round(10.5)
                                     font.weight: Font.DemiBold
                                 }
@@ -1184,7 +1142,7 @@ PanelWindow {
                                     height: 30
                                     radius: 10
                                     border.width: 2.5
-                                    border.color: mt.pLine
+                                    border.color: Theme.pLine
                                     opacity: CalendarCardService.full ? 0.45 : 1
                                     scale: addArea.pressed ? 0.9 : 1
                                     gradient: accentGradient
@@ -1194,7 +1152,7 @@ PanelWindow {
                                     }
 
                                     MaterialIcon {
-                                        color: mt.colBorder
+                                        color: Theme.colBorder
                                         anchors.centerIn: parent
                                         name: "add"
                                         size: 20
@@ -1269,22 +1227,22 @@ PanelWindow {
                                     size: 30
                                     weight: 500
                                     fill: 0
-                                    color: mt.pInkSub
+                                    color: Theme.pInkSub
                                 }
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: win.selectedKey !== "" ? "Nothing on this day" : "No events yet"
-                                    color: mt.pInk
-                                    font.family: mt.fontFamily
+                                    color: Theme.pInk
+                                    font.family: Theme.fontFamily
                                     font.pixelSize: 13
                                     font.weight: Font.ExtraBold
-                                    font.styleName: mt.fontStyleBold
+                                    font.styleName: Theme.fontStyleBold
                                 }
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: "Press + or double-click a day to add one"
-                                    color: mt.pInkSub
-                                    font.family: mt.fontFamily
+                                    color: Theme.pInkSub
+                                    font.family: Theme.fontFamily
                                     font.pixelSize: 11
                                     font.weight: Font.DemiBold
                                 }
@@ -1346,8 +1304,8 @@ PanelWindow {
                                             height: 32
                                             radius: 11
                                             border.width: 2.5
-                                            border.color: mt.pLine
-                                            color: chosen ? mt.accentMint : (kindArea.containsMouse ? mt.pSurfaceHover : mt.pSurface)
+                                            border.color: Theme.pLine
+                                            color: chosen ? Theme.accentMint : (kindArea.containsMouse ? Theme.pSurfaceHover : Theme.pSurface)
                                             gradient: chosen ? accentGradient : null
 
                                             Behavior on color {
@@ -1364,16 +1322,16 @@ PanelWindow {
                                                     size: 15
                                                     weight: 700
                                                     fill: chosen ? 1 : 0
-                                                    color: chosen ? mt.colBorder : mt.pInk
+                                                    color: chosen ? Theme.colBorder : Theme.pInk
                                                 }
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     text: modelData.label
-                                                    color: chosen ? mt.colBorder : mt.pInk
-                                                    font.family: mt.fontFamily
+                                                    color: chosen ? Theme.colBorder : Theme.pInk
+                                                    font.family: Theme.fontFamily
                                                     font.pixelSize: Math.round(11.5)
                                                     font.weight: Font.ExtraBold
-                                                    font.styleName: mt.fontStyleBold
+                                                    font.styleName: Theme.fontStyleBold
                                                 }
                                             }
 
@@ -1414,7 +1372,7 @@ PanelWindow {
                                                 scale: chosen ? 1.3 : (swatchArea.containsMouse ? 1.12 : 1)
                                                 color: win.attr(index)
                                                 border.width: chosen ? 3 : 2
-                                                border.color: mt.pLine
+                                                border.color: Theme.pLine
 
                                                 Behavior on scale {
                                                     NumberAnimation { duration: 140; easing.type: Easing.OutBack; easing.overshoot: 2.2 }
@@ -1436,11 +1394,11 @@ PanelWindow {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: ["Cool", "Cute", "Happy", "Mysterious", "Pure"][win.formColor]
-                                        color: mt.pInkSub
-                                        font.family: mt.fontFamily
+                                        color: Theme.pInkSub
+                                        font.family: Theme.fontFamily
                                         font.pixelSize: 11
                                         font.weight: Font.ExtraBold
-                                        font.styleName: mt.fontStyleBold
+                                        font.styleName: Theme.fontStyleBold
                                     }
                                 }
 
@@ -1506,11 +1464,11 @@ PanelWindow {
                                 y: 6
                                 width: 176
                                 elide: Text.ElideRight
-                                color: Qt.rgba(mt.colBorder.r, mt.colBorder.g, mt.colBorder.b, 0.82)
-                                font.family: mt.fontFamily
+                                color: Qt.rgba(Theme.colBorder.r, Theme.colBorder.g, Theme.colBorder.b, 0.82)
+                                font.family: Theme.fontFamily
                                 font.pixelSize: Math.round(10.5)
                                 font.weight: Font.ExtraBold
-                                font.styleName: mt.fontStyleBold
+                                font.styleName: Theme.fontStyleBold
                                 font.letterSpacing: 0.3
                                 text: {
                                     if (win.hoverCell) {
@@ -1579,11 +1537,11 @@ PanelWindow {
                                     text: modelData
                                     // The weekend columns (Saturday = 6, Sunday = 0).
                                     readonly property int dow: (win.firstDay + index) % 7
-                                    color: dow === 0 || dow === 6 ? win.weekendInk : mt.pInkSub
-                                    font.family: mt.fontFamily
+                                    color: dow === 0 || dow === 6 ? win.weekendInk : Theme.pInkSub
+                                    font.family: Theme.fontFamily
                                     font.pixelSize: Math.round(10.5)
                                     font.weight: Font.ExtraBold
-                                    font.styleName: mt.fontStyleBold
+                                    font.styleName: Theme.fontStyleBold
                                 }
                             }
                         }
@@ -1647,7 +1605,7 @@ PanelWindow {
                                         width: parent.width
                                         height: parent.height
                                         radius: 8
-                                        color: mt.pLineShadow
+                                        color: Theme.pLineShadow
                                         antialiasing: true
                                     }
 
@@ -1657,11 +1615,11 @@ PanelWindow {
                                         radius: 8
                                         antialiasing: true
                                         border.width: mcell.raised ? 2 : 0
-                                        border.color: mt.pLine
+                                        border.color: Theme.pLine
                                         color: {
-                                            const base = mcell.hovered ? mt.pSurfaceHover : (mcell.c.inMonth ? mt.pSurfaceHover : "transparent")
+                                            const base = mcell.hovered ? Theme.pSurfaceHover : (mcell.c.inMonth ? Theme.pSurfaceHover : "transparent")
                                             if (mcell.marks.count > 0)
-                                                return win.wash(mcell.c.inMonth ? mt.pSurfaceHover : mt.pSurface,
+                                                return win.wash(mcell.c.inMonth ? Theme.pSurfaceHover : Theme.pSurface,
                                                                 win.attr(mcell.marks.colors[0]), mcell.c.inMonth ? 0.55 : 0.22)
                                             return base
                                         }
@@ -1675,11 +1633,11 @@ PanelWindow {
                                         horizontalAlignment: Text.AlignHCenter
                                         text: String(mcell.c.d)
                                         opacity: mcell.c.inMonth ? 1 : 0.42
-                                        color: mcell.c.isToday ? mt.colBorder : (mcell.c.isWeekend ? win.weekendInk : mt.pInk)
-                                        font.family: mt.fontFamily
+                                        color: mcell.c.isToday ? Theme.colBorder : (mcell.c.isWeekend ? win.weekendInk : Theme.pInk)
+                                        font.family: Theme.fontFamily
                                         font.pixelSize: 12
                                         font.weight: Font.ExtraBold
-                                        font.styleName: mt.fontStyleBold
+                                        font.styleName: Theme.fontStyleBold
                                     }
 
                                     // One diamond per colour the day holds (three at most).
@@ -1701,7 +1659,7 @@ PanelWindow {
                                                 antialiasing: true
                                                 color: win.attr(modelData)
                                                 border.width: 1
-                                                border.color: mt.pLine
+                                                border.color: Theme.pLine
                                                 opacity: mcell.c.inMonth ? 1 : 0.6
                                             }
                                         }
@@ -1739,10 +1697,5 @@ PanelWindow {
             }
         }
     }
-    }
-
-    // Asks for the keyboard only under the pointer or while typing (issue #72).
-    KeysOnPoint {
-        id: keys
     }
 }

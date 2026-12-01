@@ -43,16 +43,6 @@ import qs.modules.sekai.editMode
 PanelWindow {
     id: win
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(screen)
-
-readonly property bool wallpaperEnabled:SettingsService.flag("wallpaper.enabled")
-onWallpaperEnabledChanged: {
-    if (wallpaperEnabled)
-        restoreWallpaperResources();
-    else
-        releaseWallpaperResources();
-}
     required property var modelData
     screen: modelData
 
@@ -61,7 +51,7 @@ onWallpaperEnabledChanged: {
     WlrLayershell.namespace: "sekaipop-wallpaper"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
-    color: "transparent" // shown before the first image finishes decoding
+    color: "black" // shown before the first image finishes decoding
 
     anchors {
         top: true
@@ -263,47 +253,7 @@ onWallpaperEnabledChanged: {
             win.freshSlot = null;
         }
     }
-   function releaseWallpaperResources() {
-        // Stop all pending wallpaper work.
-        fullscreenRefresh.stop();
-        resizeTimer.stop();
-        freshTimer.stop();
-        readyTimeout.stop();
-        warmup.stop();
-        blendAnim.stop();
 
-        // Destroy any temporary image being decoded.
-        dropFresh();
-
-        // Destroy both wallpaper textures.
-        if (win.previousSlot) {
-            win.previousSlot.destroy();
-            win.previousSlot = null;
-        }
-
-        if (win.currentSlot) {
-            win.currentSlot.destroy();
-            win.currentSlot = null;
-        }
-
-        win.progress = 1.0;
-        win.shownImage = "";
-    }
-
-    function restoreWallpaperResources() {
-        if (!win.wallpaperEnabled)
-            return;
-
-        const image = WallpaperService.imageFor(
-            WallpaperService.pathFor(win.screenName)
-        );
-
-        if (image === "")
-            return;
-
-        win.shownImage = image;
-        win.currentSlot = win.createSlot(image);
-    }
     function redecode() {
         const cur = win.currentSlot;
         if (!cur || win.shownImage === "" || cur.status === Image.Error)
@@ -407,8 +357,6 @@ onWallpaperEnabledChanged: {
 
     // This monitor's wallpaper changed.
     function show(image) {
-    if (!win.wallpaperEnabled)
-            return;
         if (image === "" || image === win.shownImage)
             return;
         win.shownImage = image;
@@ -441,8 +389,8 @@ onWallpaperEnabledChanged: {
 
     readonly property string screenName: win.modelData ? win.modelData.name : ""
 
-      Component.onCompleted: {
-        if (win.wallpaperEnabled && win.wantedImage !== "") {
+    Component.onCompleted: {
+        if (win.wantedImage !== "") {
             win.shownImage = win.wantedImage;
             win.currentSlot = win.createSlot(win.wantedImage);
         }
@@ -505,7 +453,7 @@ onWallpaperEnabledChanged: {
     // ===== Edit Desktop =====
     Loader {
         anchors.fill: parent
-        active: EditMode.editing(win.screenName)
+        active: EditMode.screenName !== "" && EditMode.screenName === win.screenName
 
         sourceComponent: EditBackdrop {
             screenObj: win.screen
@@ -519,7 +467,6 @@ onWallpaperEnabledChanged: {
     // EditStage.qml), and the ring in EditFrame hides its square corners.
     Item {
         id: stage
-        visible: win.wallpaperEnabled
         width: parent.width
         height: parent.height
         x: EditMode.xFor(win.screenName, win.width, win.height, win.uiScale)
@@ -589,11 +536,8 @@ onWallpaperEnabledChanged: {
                 id: videoLayer
                 anchors.fill: parent
                 z: 5
-                 active: win.wallpaperEnabled
-                    && WallpaperService.videoFor(win.screenName)
-                    && !win.transitioning
-                    && win.currentSlot !== null
-                    && win.currentSlot.status === Image.Ready
+                active: WallpaperService.videoFor(win.screenName) && !win.transitioning
+                        && win.currentSlot !== null && win.currentSlot.status === Image.Ready
                 source: active ? Qt.resolvedUrl(win.useMpvpaper ? "MpvpaperWallpaper.qml" : "VideoWallpaper.qml") : ""
                 onLoaded: {
                     item.hidden = win.videoEditing
@@ -681,7 +625,7 @@ onWallpaperEnabledChanged: {
             property var source2: win.currentSlot  // incoming
             property real progress: win.progress
             property real aspect: height > 0 ? width / height : 1.0
-            property color accentColor: mt.accentCyan
+            property color accentColor: Theme.accentCyan
             // sekaiIris-only: fixed white/pink/green band colours, kept
             // separate from accentColor since the iris wipe stays the
             // same regardless of which group's accent is active elsewhere.
@@ -691,7 +635,7 @@ onWallpaperEnabledChanged: {
             // With matugen they change when the new wallpaper's palette lands,
             // which can be halfway through a transition, so each one drifts to
             // its new value (the Behaviors below) instead of jumping.
-            readonly property var tc: mt.transitionColors(ThemeService.palette)
+            readonly property var tc: Theme.transitionColors(ThemeService.palette)
             property color colorWhite: tc.white
             property color colorPink: tc.pink
             property color colorGreen: tc.green
@@ -750,7 +694,7 @@ onWallpaperEnabledChanged: {
     // Over the picture: the card's frame.
     Loader {
         anchors.fill: parent
-        active: EditMode.editing(win.screenName)
+        active: EditMode.screenName !== "" && EditMode.screenName === win.screenName
 
         sourceComponent: EditFrame {
             screenObj: win.screen

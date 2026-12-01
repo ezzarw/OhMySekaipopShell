@@ -48,16 +48,9 @@ Singleton {
     // Lyrics shown this many milliseconds early (+) or late (-) against the player's clock,
     // for a player (or a speaker) that is always a little off. ipc: lyrics nudgeAll <ms>.
     property int syncMs: 0
-    // Word by word: ask a karaoke source for when each WORD is sung and light the words as
-    // they are sung (hopping words, bouncing diamond). Off = the WHOLE line lights when it
-    // starts and the widget jumps to the next one; only the line starts are used, so a source
-    // whose word timing is a little off cannot look off. ipc lyrics words on|off
+    // Ask a karaoke source (NetEase) for when each WORD is sung, once the lines are found.
+    // Without it the words of a line are spread by their syllables. ipc lyrics words on|off
     property bool wordsOn: true
-    // Whole-line display is simply Word by word being off (there is no separate switch).
-    readonly property bool lineOnly: !root.wordsOn
-    // Say nothing in the middle when a song has no synced lyrics or is an instrumental (the
-    // track title under the card stays). ipc lyrics hideNotes on|off
-    property bool hideNotes: false
     // "auto" (the best provider for each song) or one provider's id to use whenever it has the song.
     property string preferred: "auto"
     // The same, for single tracks: a lyrics file is made for one cut of a song, so one track
@@ -223,10 +216,6 @@ Singleton {
         root.persist()
         root.refresh()
     }
-    function setHideNotes(on) {
-        root.hideNotes = on === true
-        root.persist()
-    }
     function setSync(ms) {
         root.syncMs = Math.max(-5000, Math.min(5000, Math.round(Number(ms) || 0)))
         root.persist()
@@ -382,18 +371,14 @@ Singleton {
         let usable = false
         if (res.state === "found") {
             const lines = LM.foldEchoes(LM.parseLrc(res.text || ""))
-            // A provider's "pure music, no lyrics" notice is not a lyric: the song is an instrumental.
-            const notice = lines.length > 0 && LM.isNoLyricsNotice(lines)
-            if (notice)
-                console.log("[lyrics] " + id + " only has a \"no lyrics\" notice for this song, ignored")
-            if (lines.length > 0 && !notice) {
+            if (lines.length > 0) {
                 usable = true
                 st[id] = res.kind === "word" ? "word" : "synced"
                 if (!ctx.done)
                     ctx.results.push({ id: id, kind: res.kind === "word" ? "word" : "synced", text: res.text, lines: lines, duration: res.duration || 0, trusted: res.trusted === true })
             } else {
                 st[id] = "none"
-                if (res.instrumental === true || notice)
+                if (res.instrumental === true)
                     ctx.instrumental = true
             }
         } else {
@@ -519,9 +504,7 @@ Singleton {
             return true
         }
         const lines = LM.foldEchoes(LM.parseLrc(got.synced || ""))
-        // (also catches a notice kept in the cache or a .lrc file from before it was ignored:
-        // false sends the song to the providers again, and it ends up as an instrumental)
-        if (lines.length === 0 || LM.isNoLyricsNotice(lines))
+        if (lines.length === 0)
             return false
         root.lines = lines
         root.versionDiff = (got.duration > 0 && ctx.length > 0) ? got.duration - ctx.length : 0
@@ -1180,7 +1163,6 @@ Singleton {
             shown: root.shown,
             syncMs: root.syncMs,
             wordsOn: root.wordsOn,
-            hideNotes: root.hideNotes,
             source: root.preferred,
             offsets: root.offsets
         })
@@ -1201,11 +1183,6 @@ Singleton {
             root.shown = s.shown === true
             if (typeof s.wordsOn === "boolean")
                 root.wordsOn = s.wordsOn
-            // An older state had a separate "whole line only" switch: it now means Word by word off.
-            if (s.lineOnly === true)
-                root.wordsOn = false
-            if (typeof s.hideNotes === "boolean")
-                root.hideNotes = s.hideNotes
             if (typeof s.source === "string" && (s.source === "auto" || root.providerIds.indexOf(s.source) >= 0))
                 root.preferred = s.source
             if (typeof s.syncMs === "number")

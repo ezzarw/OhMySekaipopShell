@@ -83,9 +83,6 @@ import qs.modules.sekai.desktopWidgets
 PanelWindow {
     id: win
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(screen)
-
     function resetPosition(): void {
         VisualizerService.posX = -1;
         VisualizerService.posY = -1;
@@ -100,7 +97,7 @@ PanelWindow {
     property string monitor: ""
 
     readonly property string wantedScreen: win.monitor !== "" ? win.monitor : VisualizerService.screenName
-    screen: Quickshell.screens.find(s => s.name === win.wantedScreen) ?? DesktopMonitors.fallbackScreen
+    screen: Quickshell.screens.find(s => s.name === win.wantedScreen) ?? Quickshell.screens[0]
 
     // This monitor's scale (scale.json / services/ShellScale.qml). The card is
     // drawn in design pixels inside a ScaleHost, so `roomW` x `roomH` is the
@@ -394,7 +391,7 @@ PanelWindow {
     Process {
         id: cava
         running: win.wantAudio && win.isSekai && !win.useAnalyzer
-        command: ["setpriv", "--pdeathsig", "TERM", "nice", "-n", "5", "cava", "-p", win.cavaConf]
+        command: ["nice", "-n", "5", "cava", "-p", win.cavaConf]
 
         stdout: SplitParser {
             onRead: data => levelEngine.raw = win.parseBands(data)
@@ -453,12 +450,12 @@ PanelWindow {
         enabled: !win.isSekai && (win.isRing || VisualizerService.colorMode === 0)
     }
 
-    readonly property color neutralInk: mt.dark ? Qt.color("#ffffff") : Qt.color(mt.colBorder)
+    readonly property color neutralInk: Theme.dark ? Qt.color("#ffffff") : Qt.color(Theme.colBorder)
 
     // [color1, color2, color3]: the two of the shape, then the accent (peaks, the ring's
     // fallback). The same roles as end4's palettes, from this theme's colours.
     readonly property var themePalette: {
-        const A = mt.accentCyan, B = mt.accentMint, P = mt.irisColorPink
+        const A = Theme.accentCyan, B = Theme.accentMint, P = Theme.irisColorPink
         switch (win.style) {
             case "ring": return [A, B, Qt.lighter(A, 1.25)]
             case "dots": return [win.neutralInk, A, P]
@@ -468,7 +465,7 @@ PanelWindow {
 
     // The five card attributes (Cool, Cute, Happy, Mysterious, Pure).
     readonly property var attrPalette: {
-        const a = mt.attributeColors
+        const a = Theme.attributeColors
         switch (win.style) {
             case "dots": return [win.neutralInk, Qt.color(a[1]), Qt.color(a[2])]
             case "bars":
@@ -707,9 +704,6 @@ PanelWindow {
     component CornerButton: Item {
         id: cb
 
-        // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-        readonly property var mt: Theme.of(QsWindow.window)
-
         property string icon: "style"
         property bool shown: false
         signal clicked()
@@ -723,8 +717,8 @@ PanelWindow {
             ringWidth: 3
             pressed: area.pressed
             fillGradient: Gradient {
-                GradientStop { position: 0.0; color: mt.accentMint }
-                GradientStop { position: 1.0; color: mt.accentCyan }
+                GradientStop { position: 0.0; color: Theme.accentMint }
+                GradientStop { position: 1.0; color: Theme.accentCyan }
             }
 
             MaterialIcon {
@@ -732,7 +726,7 @@ PanelWindow {
                 name: cb.icon
                 size: 18
                 weight: 600
-                color: mt.colBorder
+                color: Theme.colBorder
             }
         }
 
@@ -938,21 +932,20 @@ PanelWindow {
                                             color1: win.shapeColors[0]
                                             color2: win.shapeColors[1]
                                             color3: win.shapeColors[2]
-                                            ink: mt.colBorder
+                                            ink: Theme.colBorder
                                             lite: VisualizerService.perf >= 2
                                         }
                                     }
 
-                                    // (bars is plain QML and tide has its own shader above; the rest are end4-pC's shaders plus sekaipop's ribbons, scope and pulse.
-                                    // The Sekai card has no shader: loading one for it asked for a sekai.frag.qsb that doesn't exist.)
+                                    // (bars is plain QML and tide has its own shader above; the rest are end4-pC's shaders plus sekaipop's ribbons, scope and pulse)
                                     Loader {
                                         anchors.fill: parent
-                                        active: win.style !== "bars" && win.style !== "tide" && win.style !== "sekai"
+                                        active: win.style !== "bars" && win.style !== "tide"
                                         sourceComponent: ShaderVisualizerLayer {
                                             anchors.fill: parent
                                             style: win.style
                                             engine: pcEngine
-                                            ink: mt.colBorder
+                                            ink: Theme.colBorder
                                             color1: win.shapeColors[0]
                                             color2: win.shapeColors[1]
                                             color3: win.shapeColors[2]
@@ -1093,17 +1086,17 @@ PanelWindow {
                         height: 30
                         cornerRadius: 10
                         ringWidth: 3
-                        fillColor: mt.chipFill
+                        fillColor: Theme.chipFill
 
                         Text {
                             id: nameText
                             anchors.centerIn: parent
                             text: card.chipText
-                            color: mt.chipInk
-                            font.family: mt.fontFamily
+                            color: Theme.chipInk
+                            font.family: Theme.fontFamily
                             font.pixelSize: 11
                             font.weight: Font.ExtraBold
-                            font.styleName: mt.fontStyleBold
+                            font.styleName: Theme.fontStyleBold
                         }
                     }
                 }

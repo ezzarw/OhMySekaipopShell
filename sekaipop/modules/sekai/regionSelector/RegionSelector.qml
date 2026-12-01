@@ -76,26 +76,9 @@ Scope {
         }
         Component.onDestruction: HyprlandData.active = false
 
-        // grim and this window race: the window can be on screen before grim
-        // has taken its picture, and then the dim below is in the frozen
-        // picture, so every crop of it comes out dark (issue #160). Until grim
-        // is done the window draws nothing at all (opacity, not `visible`, so
-        // it keeps the keyboard and Escape still works). When grim fails it
-        // shows anyway, over the live screen, as before.
-        property bool shotTaken: false
-
-        Binding {
-            target: win.contentItem
-            property: "opacity"
-            value: win.shotTaken ? 1 : 0
-        }
-
         Process {
             id: grabber
-            onExited: code => {
-                win.shotReady = (code === 0)
-                win.shotTaken = true
-            }
+            onExited: code => win.shotReady = (code === 0)
         }
 
         // Windows on this monitor's active workspace, in this window's pixels.
@@ -137,11 +120,6 @@ Scope {
         function hitKind(px, py) {
             if (!win.hasSel)
                 return "new"
-            const mc = 16
-            if (Math.abs(px - win.selX) <= mc && Math.abs(py - win.selY) <= mc) return "tl"
-            if (Math.abs(px - (win.selX + win.selW)) <= mc && Math.abs(py - win.selY) <= mc) return "tr"
-            if (Math.abs(px - win.selX) <= mc && Math.abs(py - (win.selY + win.selH)) <= mc) return "bl"
-            if (Math.abs(px - (win.selX + win.selW)) <= mc && Math.abs(py - (win.selY + win.selH)) <= mc) return "br"
             const m = 8
             const l = Math.abs(px - win.selX) <= m
             const r = Math.abs(px - (win.selX + win.selW)) <= m
@@ -149,6 +127,10 @@ Scope {
             const b = Math.abs(py - (win.selY + win.selH)) <= m
             const inX = px >= win.selX - m && px <= win.selX + win.selW + m
             const inY = py >= win.selY - m && py <= win.selY + win.selH + m
+            if (l && t && inY) return "tl"
+            if (r && t && inY) return "tr"
+            if (l && b && inY) return "bl"
+            if (r && b && inY) return "br"
             if (l && inY) return "l"
             if (r && inY) return "r"
             if (t && inX) return "t"

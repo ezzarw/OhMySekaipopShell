@@ -8,10 +8,11 @@
 -- Binds with the same group, modifiers and sentence fold into one row (the four arrows, 1..0).
 -- Hardware keys (XF86...) need no description: the cheat sheet names them by the key.
 -- Add or change binds in custom/keybinds.lua, not here. SekaiPop's own binds can also be
--- changed in the keybinds panel (Settings > Hyprland > Keybinds), which writes its changes to sekaipop_overrides.lua; it finds
+-- changed in Settings > Keys, which writes its changes to sekaipop_overrides.lua; it finds
 -- them by these descriptions, so keep the sentences as they are.
 
 local ipcCall = QS_IPC
+local hyprScripts = "$HOME/.config/hypr/hyprland/scripts"
 
 -- Shorthand for a shell bind (more = true: listed under "+N more" only)
 local function shell(keys, call, description, more)
@@ -20,12 +21,9 @@ local function shell(keys, call, description, more)
 end
 
 --##! Shell
--- A bare Super tap: the shell's one GlobalShortcut (Apps screen of the phone).
--- release = true is what makes it a tap: Hyprland skips a release bind when another bind
--- ran while Super was held. Without it, Hyprland 0.57 sends the shortcut's release after
--- SUPER + N, SUPER + W and every other Super bind, and each of them opened Apps too (issue #99).
-hl.bind("SUPER + SUPER_L", hl.dsp.global("quickshell:searchToggleRelease"), { release = true, description = "Shell: Apps" })
-hl.bind("SUPER + SUPER_R", hl.dsp.global("quickshell:searchToggleRelease"), { release = true, description = "Shell (more): Apps" })
+-- A bare Super tap: opens the Apps screen only on clean release (not after Super+key combos).
+hl.bind("SUPER + SUPER_L", hl.dsp.exec_cmd(ipcCall .. "launcherphone toggle"), { release = true, description = "Shell: Apps" })
+hl.bind("SUPER + SUPER_R", hl.dsp.exec_cmd(ipcCall .. "launcherphone toggle"), { release = true, description = "Shell (more): Apps" })
 
 shell("SUPER + A", "launcherphone toggle", "Toggle apps")
 shell("SUPER + N", "quickpanel toggle", "Toggle quick panel")
@@ -38,7 +36,6 @@ shell("SUPER + G", "gamemode toggle", "Toggle game mode")
 shell("SUPER + SHIFT + E", "desktopedit toggle", "Edit desktop")
 shell("SUPER + SHIFT + F", "focus toggle", "Toggle focus mode")
 shell("SUPER + SHIFT + ALT + Slash", "welcome show", "Welcome tour", true)
-shell("SUPER + Escape", "phone go power", "Toggle power options")
 
 -- Look
 shell("CTRL + SUPER + T", "wallpaperpicker toggle", "Change wallpaper")
@@ -97,8 +94,13 @@ hl.bind("CTRL + Print", hl.dsp.exec_cmd(
     "mkdir -p $(xdg-user-dir PICTURES)/Screenshots && " ..
     grimhyprctl .. " - | tee $(xdg-user-dir PICTURES)/Screenshots/Screenshot_\"$(date '+%Y-%m-%d_%H.%M.%S')\".png | wl-copy"
 ), { locked = true, description = "Utilities: Screenshot >> clipboard & file" })
--- Test notifications (popups, the phone, actions) have no key: run
--- ~/.config/hypr/hyprland/scripts/notify-test.sh image | actions | urgent
+--# Notification test keys (the shell's own notification server: popups, phone, actions)
+hl.bind("SUPER + ALT + F11", hl.dsp.exec_cmd(hyprScripts .. "/notify-test.sh image"),
+    { description = "Utilities (more): Test notification (image)" })
+hl.bind("SUPER + ALT + F12", hl.dsp.exec_cmd(hyprScripts .. "/notify-test.sh actions"),
+    { description = "Utilities (more): Test notification (actions)" })
+hl.bind("SUPER + ALT + Equal", hl.dsp.exec_cmd(hyprScripts .. "/notify-test.sh urgent"),
+    { description = "Utilities (more): Test notification (urgent)" })
 
 --##! Screen
 --# Zoom
@@ -320,5 +322,3 @@ hl.bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd(taskManager), { description = "
 --   hl.bind("SUPER + ALT + W", hl.dsp.exec_cmd(QS_IPC .. "weathercard toggle"), { description = "Shell: Toggle weather card" })
 --   hl.bind("SUPER + ALT + D", hl.dsp.exec_cmd(QS_IPC .. "discord mute"), { description = "Shell: Discord mute" })
 --   hl.bind("SUPER + ALT + P", hl.dsp.exec_cmd(QS_IPC .. "presets toggle"), { description = "Shell: Desktop presets" })
---   hl.bind("SUPER + B", hl.dsp.exec_cmd(QS_IPC .. "bar toggle"), { description = "Shell: Toggle bar" })
---   hl.bind("SUPER + ALT + A", hl.dsp.exec_cmd(QS_IPC .. "quickpanel keepAwake"), { description = "Shell: Toggle Keep Awake" })

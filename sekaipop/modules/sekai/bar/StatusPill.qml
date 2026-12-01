@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
 
@@ -18,9 +17,6 @@ import qs.modules.common.widgets
 // where the switches are.
 Item {
     id: root
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
 
     property bool vertical: false
     // Which edge the bar is on, so the tag opens towards the screen.
@@ -56,15 +52,15 @@ Item {
     Pill {
         id: pill
         anchors.fill: parent
-        cornerRadius: mt.radiusBadge
+        cornerRadius: Theme.radiusBadge
         ringWidth: 6   // the bar's pills all share the Utility pill's ring
-        fillColor: mt.chipFill
+        fillColor: Theme.chipFill
         pressed: area.pressed
 
         implicitWidth: root.vertical ? pill.barVWidth
                                      : row.implicitWidth + 2 * ringWidth + 14
-        implicitHeight: root.vertical ? col.implicitHeight + (pill.capsule ? 4 : 2 * ringWidth) + 12 + mt.shadowOffset
-                                      : mt.pillHeight + mt.shadowOffset
+        implicitHeight: root.vertical ? col.implicitHeight + (pill.capsule ? 4 : 2 * ringWidth) + 12 + Theme.shadowOffset
+                                      : Theme.pillHeight + Theme.shadowOffset
 
         Row {
             id: row
@@ -78,7 +74,7 @@ Item {
                 name: root.networkIcon
                 size: 18
                 fill: 1
-                color: mt.chipInk
+                color: Theme.chipInk
                 opacity: root.strength(root.networkState)
                 Behavior on opacity { NumberAnimation { duration: 180 } }
             }
@@ -88,7 +84,7 @@ Item {
                 name: root.bluetoothIcon
                 size: 18
                 fill: 1
-                color: mt.chipInk
+                color: Theme.chipInk
                 opacity: root.strength(root.bluetoothState)
                 Behavior on opacity { NumberAnimation { duration: 180 } }
             }
@@ -98,7 +94,7 @@ Item {
                 name: root.speakerIcon
                 size: 18
                 fill: 1
-                color: mt.chipInk
+                color: Theme.chipInk
                 opacity: root.strength(root.speakerState)
                 Behavior on opacity { NumberAnimation { duration: 180 } }
             }
@@ -116,7 +112,7 @@ Item {
                 name: root.networkIcon
                 size: 18
                 fill: 1
-                color: mt.chipInk
+                color: Theme.chipInk
                 opacity: root.strength(root.networkState)
                 Behavior on opacity { NumberAnimation { duration: 180 } }
             }
@@ -126,7 +122,7 @@ Item {
                 name: root.bluetoothIcon
                 size: 18
                 fill: 1
-                color: mt.chipInk
+                color: Theme.chipInk
                 opacity: root.strength(root.bluetoothState)
                 Behavior on opacity { NumberAnimation { duration: 180 } }
             }
@@ -136,7 +132,7 @@ Item {
                 name: root.speakerIcon
                 size: 18
                 fill: 1
-                color: mt.chipInk
+                color: Theme.chipInk
                 opacity: root.strength(root.speakerState)
                 Behavior on opacity { NumberAnimation { duration: 180 } }
             }
@@ -152,7 +148,6 @@ Item {
     }
     BarTip {
         shown: area.containsMouse
-        pressed: area.pressed
         text: root.detailText
         barPosition: root.barPosition
     }

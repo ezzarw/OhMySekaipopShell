@@ -254,12 +254,6 @@ Item {
         function onFocusRequested() {
             root.forceActiveFocus()
         }
-        function onResumed() {
-            // Re-read wall time now; a minute timer can retain its pre-sleep delay.
-            // Re-enabling also schedules the next normal minute boundary.
-            clock.enabled = false
-            clock.enabled = true
-        }
         function onFailureCountChanged() {
             shakeAnim.restart()
         }
@@ -387,8 +381,7 @@ Item {
         id: caption
         x: root.rectA.x + root.px(26)
         y: root.rectA.y + root.rectA.height - height - root.px(30)
-        width: Math.max(0, Math.min(captionRow.naturalWidth + root.px(44),
-                                   root.px(620), root.rectA.width - root.px(52)))
+        width: Math.min(captionRow.implicitWidth + root.px(44), root.px(620))
         height: root.px(50)
         opacity: media.present ? 1 : 0
         visible: opacity > 0.001
@@ -414,25 +407,12 @@ Item {
             ring: root.ringW
             shadowDy: root.shadowSmall
 
-            Item {
+            Row {
                 id: captionRow
                 anchors.centerIn: parent
-                // The transition renders a hidden copy into a texture. Effective
-                // visibility there must not determine the metadata width budget.
-                readonly property bool hasArtist: caption.shownArtist !== ""
-                readonly property real spacing: root.px(10)
-                height: Math.max(captionIcon.height, titleText.implicitHeight,
-                                 captionRow.hasArtist ? artistText.implicitHeight : 0)
-                // Size the plate from natural text widths, then share its actual
-                // inner width. A long artist must not push the centred row outside it.
-                readonly property real naturalWidth: captionIcon.width + titleText.implicitWidth
-                    + (captionRow.hasArtist ? artistText.implicitWidth + spacing * 2 : spacing)
-                readonly property real textWidth: Math.max(0, width - captionIcon.width
-                    - spacing * (captionRow.hasArtist ? 2 : 1))
-                width: Math.max(0, caption.width - root.px(44))
+                spacing: root.px(10)
 
                 MaterialIcon {
-                    id: captionIcon
                     anchors.verticalCenter: parent.verticalCenter
                     name: caption.shownPlaying ? "music_note" : "pause"
                     size: root.px(26)
@@ -440,10 +420,8 @@ Item {
                 }
 
                 Text {
-                    id: titleText
-                    x: captionIcon.x + captionIcon.width + captionRow.spacing
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(implicitWidth, Math.max(0, captionRow.textWidth - artistText.width))
+                    width: Math.min(implicitWidth, root.px(620) - root.px(150))
                     elide: Text.ElideRight
                     text: caption.shownTitle
                     color: root.ink
@@ -454,13 +432,8 @@ Item {
                 }
 
                 Text {
-                    id: artistText
-                    x: titleText.x + titleText.width + captionRow.spacing
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: captionRow.hasArtist
-                    width: captionRow.hasArtist ? Math.min(implicitWidth, Math.max(captionRow.textWidth * 0.4,
-                        captionRow.textWidth - titleText.implicitWidth)) : 0
-                    elide: Text.ElideRight
+                    visible: caption.shownArtist !== ""
                     text: caption.shownArtist
                     color: LockPalette.calMuted
                     font.family: Theme.fontFamily
@@ -777,10 +750,9 @@ Item {
         id: calCard
         visible: root.showMonth
         x: root.calLeft
-        // Give both date rows more vertical room, keeping the footer aligned.
-        y: root.rowY - root.px(24)
+        y: root.rowY
         width: root.calRight - root.calLeft
-        height: root.rowH + root.px(24)
+        height: root.rowH
         cornerRadius: root.px(26)
         fillColor: root.white
         outlineColor: root.ink
@@ -898,69 +870,19 @@ Item {
                     ColorAnimation { duration: 120 }
                 }
 
-                Row {
+                Text {
                     x: root.px(20)
                     y: root.px(10)
-                    width: parent.width - root.px(40) - (calLayoutTag.visible ? calLayoutTag.width + root.px(8) : 0)
-                    // Reserve the space above the password well for up to two prompt lines.
-                    height: Math.max(0, well.y - y - root.px(6))
-                    spacing: root.px(6)
-
-                    // Shown after PAM reports a fingerprint prompt.
-                    MaterialIcon {
-                        id: calFpIcon
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: root.context.fprintListening
-                        name: "fingerprint"
-                        size: root.px(16)
-                        color: root.failed ? root.accent : root.mint
-
-                        Behavior on color {
-                            ColorAnimation { duration: 120 }
-                        }
-                    }
-
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - (calFpIcon.visible ? calFpIcon.width + parent.spacing : 0)
-                        height: parent.height
-                        horizontalAlignment: Text.AlignLeft
-                        verticalAlignment: Text.AlignVCenter
-                        wrapMode: Text.Wrap
-                        maximumLineCount: 2
-                        elide: Text.ElideRight
-                        text: root.failed ? root.lastFailure.toUpperCase()
-                            : (root.context.fprintListening ? root.context.fprintMessage.toUpperCase()
-                            : (root.context.unlockInProgress ? "CHECKING\u2026" : "PASSWORD"))
-                        color: root.failed || root.context.fprintMessageIsError ? root.accent : LockPalette.calMuted
-                        font.family: Theme.fontFamily
-                        font.pixelSize: root.px(14)
-                        fontSizeMode: Text.Fit
-                        minimumPixelSize: root.px(10)
-                        font.weight: Font.ExtraBold
-                        font.styleName: Theme.fontStyleBold
-                        font.letterSpacing: root.px(1)
-                    }
-                }
-
-                // The keyboard layout you are typing in, at the end of the label's line.
-                LockLayoutTag {
-                    id: calLayoutTag
-                    overlay: root
-                    panelColor: root.white
-                    inkColor: root.ink
-                    accentColor: root.mint
-                    shadowColor: root.ink
-                    shadowDy: root.shadowSmall
-                    panelRadius: root.px(18)
-                    x: parent.width - width - root.px(20)
-                    y: root.px(8)
-                    fillColor: root.ink
-                    textColor: root.white
-                    fontPixelSize: root.px(12)
-                    tagHeight: root.px(22)
-                    sidePadding: root.px(16)
-                    onActivated: root.forceActiveFocus()
+                    width: parent.width - root.px(40)
+                    elide: Text.ElideRight
+                    text: root.failed ? root.lastFailure.toUpperCase()
+                          : (root.context.unlockInProgress ? "CHECKING\u2026" : "PASSWORD")
+                    color: root.failed ? root.accent : LockPalette.calMuted
+                    font.family: Theme.fontFamily
+                    font.pixelSize: root.px(14)
+                    font.weight: Font.ExtraBold
+                    font.styleName: Theme.fontStyleBold
+                    font.letterSpacing: root.px(1)
                 }
 
                 // The dots sit in a pale well.

@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 import qs.services
-import qs.modules.common
 
 // General: how the shell behaves, apart from how it looks. Time and units,
 // what the Quick Panel and notifications do, the launcher, the lockscreen,
@@ -24,14 +23,12 @@ SettingsPage {
             }
         }
 
-        SettingChoice {
-            label: "Temperature units"
-            current: SettingsService.flag("weather.fahrenheit") ? "fahrenheit" : "celsius"
-            options: [
-                { id: "celsius", label: "Celsius (°C)" },
-                { id: "fahrenheit", label: "Fahrenheit (°F)" }
-            ]
-            onPicked: id => SettingsService.set("weather.fahrenheit", id === "fahrenheit")
+        SettingToggle {
+            icon: "thermostat"
+            label: "Fahrenheit"
+            detail: SettingsService.flag("weather.fahrenheit") ? "°F" : "°C"
+            checked: SettingsService.flag("weather.fahrenheit")
+            onToggled: SettingsService.toggle("weather.fahrenheit")
         }
 
         SettingChoice {
@@ -51,14 +48,6 @@ SettingsPage {
             detail: "No popups or buzz while a window is fullscreen. They still wait in the list; urgent ones break through"
             checked: SettingsService.flag("notify.quietFullscreen")
             onToggled: SettingsService.toggle("notify.quietFullscreen")
-        }
-
-        SettingToggle {
-            icon: "battery_alert"
-            label: "Low battery warnings"
-            detail: "A notification at 20, 15, 10 and 5 % on battery. The last two are urgent and break through do-not-disturb"
-            checked: SettingsService.flag("battery.alerts")
-            onToggled: SettingsService.toggle("battery.alerts")
         }
 
         SettingToggle {
@@ -144,18 +133,6 @@ SettingsPage {
             onPicked: id => SettingsService.set("region.audio", id)
         }
 
-        SettingChoice {
-            label: "Recording indicator"
-            sublabel: "The red REC pill while the screen is recorded"
-            current: SettingsService.get("region.recIndicator")
-            options: [
-                { id: "all", label: "Any recorder", icon: "radio_button_checked" },
-                { id: "own", label: "Only the shell's", icon: "screenshot_region" },
-                { id: "off", label: "Off", icon: "visibility_off" }
-            ]
-            onPicked: id => SettingsService.set("region.recIndicator", id)
-        }
-
         SettingAction {
             icon: "crop_free"
             label: "Pick a region"
@@ -172,29 +149,21 @@ SettingsPage {
 
         SettingToggle {
             icon: "swipe_up"
-            label: "Hot edge"
-            detail: SettingsService.flag("panel.hotEdge") ? "Bottom centre" : "OFF"
+            label: "Hot corner"
+            detail: SettingsService.flag("panel.hotEdge") ? "Bottom right" : "OFF"
             checked: SettingsService.flag("panel.hotEdge")
             onToggled: SettingsService.toggle("panel.hotEdge")
         }
 
         SettingStepper {
             icon: "timer"
-            label: "Edge delay"
+            label: "Corner delay"
             from: 40
             to: 800
             step: 20
             suffix: " ms"
             value: SettingsService.get("panel.hotDwell")
             onMoved: v => SettingsService.set("panel.hotDwell", v)
-        }
-
-        SettingToggle {
-            icon: "ads_click"
-            label: "Peek first"
-            detail: SettingsService.flag("panel.hotPeek") ? "Edge shows the tip, click to open" : "OFF"
-            checked: SettingsService.flag("panel.hotPeek")
-            onToggled: SettingsService.toggle("panel.hotPeek")
         }
 
         SettingSlider {
@@ -217,51 +186,9 @@ SettingsPage {
             onToggled: SettingsService.toggle("panel.typeToSearch")
         }
 
-        // Behind the Quick and Apps screens alike (PanelImages.phoneWallpaperFor). "A
-        // picture" with none picked yet opens the chooser first, and only a picked
-        // picture turns it on (PanelImages' picker), so cancelling changes nothing.
         SettingChoice {
-            label: "Phone wallpaper"
-            sublabel: "Behind the Quick and Apps screens, seen as an LCD. Desktop: the wallpaper of the monitor the phone is on"
-            current: PanelImages.phoneMode
-            options: [
-                { id: "off", label: "Off", icon: "hide_image" },
-                { id: "desktop", label: "Desktop", icon: "wallpaper" },
-                { id: "picture", label: "A picture", icon: "image" }
-            ]
-            onPicked: id => {
-                if (id === "picture" && PanelImages.phonePath === "")
-                    PanelImages.pick("phone")
-                else
-                    SettingsService.set("phone.wallpaper", id)
-            }
-        }
-
-        SettingAction {
-            visible: PanelImages.phoneMode === "picture"
-            icon: "add_photo_alternate"
-            label: "Change the phone's picture"
-            detail: PanelImages.busy ? "Choosing…" : "Opens a file chooser"
-            busy: PanelImages.busy
-            onActivated: PanelImages.pick("phone")
-        }
-
-        SettingAction {
-            visible: PanelImages.phoneMode === "picture" && PanelImages.phone !== ""
-            icon: "crop"
-            label: "Frame the phone's picture"
-            detail: "Choose which part of it shows"
-            onActivated: {
-                // The framer opens over the desktop; Settings (the phone) steps aside.
-                if (page.host)
-                    page.host.closeRequested()
-                PanelImages.frame("phone", false, "")
-            }
-        }
-
-        SettingChoice {
-            label: "Picture picker"
-            sublabel: "The window that opens when you pick a picture (avatar, banner, phone wallpaper). Auto: KDE's if installed. GTK / system goes through the desktop portal and can be slow"
+            label: "Avatar & banner picker"
+            sublabel: "The window that opens when you pick a picture. Auto: KDE's if installed. GTK / system goes through the desktop portal and can be slow"
             current: SettingsService.get("files.chooser")
             options: [
                 { id: "auto", label: "Auto", icon: "auto_awesome" },
@@ -292,15 +219,12 @@ SettingsPage {
             onToggled: SettingsService.toggle("launcher.clipboard")
         }
 
-        SettingChoice {
-            label: "Apps order"
-            sublabel: "Most used puts the apps you open most lately first, then the rest A to Z. It counts apps opened from the Apps screen, and moves when the screen next opens"
-            current: SettingsService.get("launcher.order")
-            options: [
-                { id: "az", label: "A to Z", icon: "sort_by_alpha" },
-                { id: "used", label: "Most used", icon: "history" }
-            ]
-            onPicked: id => SettingsService.set("launcher.order", id)
+        SettingToggle {
+            icon: "wallpaper"
+            label: "Launcher wallpaper"
+            detail: SettingsService.flag("launcher.lcdWallpaper") ? "Your wallpaper, seen as an LCD" : "OFF"
+            checked: SettingsService.flag("launcher.lcdWallpaper")
+            onToggled: SettingsService.toggle("launcher.lcdWallpaper")
         }
 
         SettingChoice {
@@ -381,14 +305,6 @@ SettingsPage {
             onToggled: SettingsService.toggle("lock.animations")
         }
 
-        SettingToggle {
-            icon: "fingerprint"
-            label: "Fingerprint unlock"
-            detail: SettingsService.flag("lock.fingerprint") ? "Scans alongside the password field (needs fprintd and enrolled prints)" : "OFF"
-            checked: SettingsService.flag("lock.fingerprint")
-            onToggled: SettingsService.toggle("lock.fingerprint")
-        }
-
         SettingAction {
             icon: "lock"
             label: "Lock now"
@@ -398,96 +314,6 @@ SettingsPage {
                     page.host.closeRequested()
                 LockState.lock()
             }
-        }
-    }
-
-    // hypridle waits for these (IdleService.qml). A hypridle.conf that doesn't read
-    // SekaiPop's file keeps its own times, so the switch comes first then.
-    SectionCard {
-        title: "Idle & sleep"
-
-        Text {
-            width: page.fullWidth
-            text: "After how long without input. Keep Awake, and a video playing, hold all three off."
-            color: Theme.pInkSub
-            font.family: Theme.fontFamily
-            font.pixelSize: 15
-            wrapMode: Text.WordWrap
-        }
-
-        SettingAction {
-            visible: IdleService.linked === "no" || IdleService.linked === "missing"
-            icon: "link"
-            label: "Use these times"
-            detail: IdleService.linking ? "Switching…"
-                : IdleService.linkError !== "" ? IdleService.linkError
-                : IdleService.linked === "missing"
-                    ? "There is no ~/.config/hypr/hypridle.conf, so nothing locks or sleeps on its own. This makes one that uses these times"
-                    : "Your hypridle.conf has times of its own, so these do nothing yet. This switches it to them (its listeners are commented out; a copy is kept as hypridle.conf.sekaipop-bak)"
-            busy: IdleService.linking
-            onActivated: IdleService.link()
-        }
-
-        Text {
-            visible: IdleService.linked === "yes" && !IdleService.running
-            width: page.fullWidth
-            text: "hypridle isn't running, so none of these happen. It is started with Hyprland (execs.lua); start it with: hypridle &"
-            color: Theme.pInkSub
-            font.family: Theme.fontFamily
-            font.pixelSize: 15
-            wrapMode: Text.WordWrap
-        }
-
-        SettingStepper {
-            icon: "lock_clock"
-            label: "Lock after"
-            from: 0
-            to: 120
-            step: 1
-            suffix: " min"
-            specialValue: 0
-            specialText: "Never"
-            value: SettingsService.get("idle.lock")
-            onMoved: v => SettingsService.set("idle.lock", v)
-        }
-
-        SettingStepper {
-            icon: "desktop_access_disabled"
-            label: "Screen off after"
-            from: 0
-            to: 120
-            step: 1
-            suffix: " min"
-            specialValue: 0
-            specialText: "Never"
-            value: SettingsService.get("idle.screenOff")
-            onMoved: v => SettingsService.set("idle.screenOff", v)
-        }
-
-        SettingStepper {
-            icon: "bedtime"
-            label: SettingsService.get("idle.sleepAction") === "hibernate" ? "Hibernate after" : "Sleep after"
-            from: 0
-            to: 240
-            step: 5
-            suffix: " min"
-            specialValue: 0
-            specialText: "Never"
-            value: SettingsService.get("idle.sleep")
-            onMoved: v => SettingsService.set("idle.sleep", v)
-        }
-
-        SettingChoice {
-            label: "Sleep by"
-            sublabel: IdleService.canHibernate === "no"
-                ? "This machine can't hibernate as it is set up (it needs a swap at least as big as your memory, and resume from it): Hibernate would do nothing"
-                : "Suspend keeps your session in memory and wakes in a moment. Hibernate writes it to disk and powers off (needs a big enough swap)"
-            current: SettingsService.get("idle.sleepAction")
-            options: [
-                { id: "suspend", label: "Suspend", icon: "bedtime" },
-                { id: "hibernate", label: "Hibernate", icon: "save" }
-            ]
-            onPicked: id => SettingsService.set("idle.sleepAction", id)
         }
     }
 
@@ -507,58 +333,6 @@ SettingsPage {
             detail: SettingsService.changedCount === 0 ? "Nothing changed"
                 : SettingsService.changedCount + (SettingsService.changedCount === 1 ? " change" : " changes")
             onActivated: SettingsService.reset()
-        }
-    }
-
-    SectionCard {
-        title: "Hooks"
-
-        Text {
-            width: page.fullWidth
-            text: "Run custom scripts when system events occur. Each value is passed as a separate argument. The input placeholders show the argument order."
-            color: Theme.pInkSub
-            font.family: Theme.fontFamily
-            font.pixelSize: 15
-            wrapMode: Text.WordWrap
-        }
-
-        Repeater {
-            model: HookService.definitions
-            delegate: Column {
-                required property var modelData
-                width: page.fullWidth
-                spacing: 4
-
-                Text {
-                    width: parent.width
-                    text: modelData.label
-                    color: Theme.pInk
-                    font.family: Theme.fontFamily
-                    font.pixelSize: 18
-                    font.weight: Font.ExtraBold
-                    font.styleName: Theme.fontStyleBold
-                    wrapMode: Text.WordWrap
-                }
-
-                Text {
-                    width: parent.width
-                    text: modelData.args
-                    color: Theme.pInkSub
-                    font.family: Theme.fontFamily
-                    font.pixelSize: 14
-                    wrapMode: Text.WordWrap
-                }
-
-                SettingText {
-                    width: parent.width
-                    label: ""
-                    labelWidth: 0
-                    value: SettingsService.get(modelData.key)
-                    placeholder: modelData.example
-                    onSubmitted: text => SettingsService.set(modelData.key, text);
-                    onCleared: SettingsService.set(modelData.key, "");
-                }
-            }
         }
     }
 }

@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.services
 import qs.modules.common
 import "../../common/functions/FlipMath.js" as FM
@@ -30,9 +29,6 @@ import qs.modules.sekai.wallpaperSelector
 Item {
     id: root
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
-
     // ===== 2D =====
     // The Quick Panel's 2D look (Theme.quickFlat: Settings -> Quick -> Quick Panel -> Phone,
     // and always while Game Mode is on), worn by this phone too. In 2D the Settings face
@@ -41,7 +37,7 @@ Item {
     // screen drawn straight to the device pixels (`direct`), and the front's own middle
     // (not the tilted pose's) on the middle of the monitor. The buttons' shadows drop
     // straight down (SekaiKey `flatShadow`, set by the Settings' own keys).
-    readonly property bool flatLook: mt.quickFlat
+    readonly property bool flatLook: Theme.quickFlat
 
     // Where this window's top-left corner is on the monitor, in design pixels. Only the 2D
     // pixel snap reads it (QuickPanel.qml sets it in 2D), so the screen's top-left is put on
@@ -134,10 +130,6 @@ Item {
     property bool moving: false
     property bool busy: false
     property bool turning: false
-    // The turn has landed but is still ringing out: keep the picture and the light settings of
-    // the turn (no input is blocked by this, unlike `turning`), so the phone is not redrawn
-    // bigger in the middle of the ring (QuickPanel.ringKeepsLite).
-    property bool turnHold: false
 
     // ===== what the others read =====
     readonly property alias phone: phone
@@ -213,7 +205,6 @@ Item {
     signal wallpapersRequested()
     signal lockWallpapersRequested()
     signal desktopEditRequested()
-    signal keybindsRequested()
     // The Settings' search field is done with the keyboard.
     signal searchLeft()
     // The Wallpapers' X, or Escape on their gallery.
@@ -244,12 +235,8 @@ Item {
     // before that `initialTarget` is what it starts on).
     function setTarget(which) {
         root.initialTarget = which === "lock" ? "lock" : "desktop"
-        if (root.wallpaperFace) {
+        if (root.wallpaperFace)
             root.wallpaperFace.target = root.initialTarget
-            // Every open starts on My folder, unless Wallhaven was asked for
-            // (`ipc call wallpaperpicker wallhaven`).
-            root.wallpaperFace.setSource(WallhavenService.takeSource())
-        }
     }
 
     // ===== sharpness =====
@@ -291,10 +278,10 @@ Item {
     Item {
         id: pivot
 
+        x: root.centerX + root.snapX
+        y: root.centerY + root.snapY
+        scale: (root.popFrom + (1 - root.popFrom) * root.pop) * root.turnSize
         opacity: root.shownOpacity
-        Binding { target: pivot; property: "scale"; value: (root.popFrom + (1 - root.popFrom) * root.pop) * root.turnSize; delayed: true }
-        Binding { target: pivot; property: "y"; value: root.centerY + root.snapY; delayed: true }
-        Binding { target: pivot; property: "x"; value: root.centerX + root.snapX; delayed: true }
         visible: opacity > 0.001
 
         PhoneBody {
@@ -313,15 +300,15 @@ Item {
             // Not up: its layer buffers are given back after a while (PhoneBody `warm`).
             windowShown: root.active
 
+            x: -root.anchorX * root.fit
+            y: -root.anchorY * root.fit
             transformOrigin: Item.TopLeft
-            Binding { target: phone; property: "scale"; value: root.fit; delayed: true }
-            Binding { target: phone; property: "y"; value: -root.anchorY * root.fit; delayed: true }
-            Binding { target: phone; property: "x"; value: -root.anchorX * root.fit; delayed: true }
+            scale: root.fit
 
             // (Drawn on the light settings while it straightens, too.)
             moving: root.moving || root.straightMoving
             busy: root.busy
-            turnRoll: (root.turning || root.turnHold) ? 90 : 0
+            turnRoll: root.turning ? 90 : 0
 
             // Standing straight and still: no side wall, and the screen goes
             // straight to the pixels (see `root.direct`).
@@ -377,7 +364,6 @@ Item {
                 onWallpapersRequested: root.wallpapersRequested()
                 onLockWallpapersRequested: root.lockWallpapersRequested()
                 onDesktopEditRequested: root.desktopEditRequested()
-                onKeybindsRequested: root.keybindsRequested()
                 onSearchLeft: root.searchLeft()
             }
 

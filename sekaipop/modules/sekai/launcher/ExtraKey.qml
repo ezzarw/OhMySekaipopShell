@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
 
@@ -11,14 +10,11 @@ import qs.modules.common.widgets
 Item {
     id: key
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
-
     property string label: ""
     property string icon: ""
     property color fill: "#ffffff"
     property Gradient fillGradient: null
-    property color ink: mt.colBorder
+    property color ink: Theme.colBorder
     property real fontSize: 20
     property real iconSize: 22
     property bool autoRepeat: false
@@ -46,10 +42,10 @@ Item {
             visible: key.icon === ""
             text: key.label
             color: key.ink
-            font.family: mt.fontFamily
+            font.family: Theme.fontFamily
             font.pixelSize: key.fontSize
             font.weight: Font.ExtraBold
-            font.styleName: mt.fontStyleBold
+            font.styleName: Theme.fontStyleBold
         }
 
         MaterialIcon {

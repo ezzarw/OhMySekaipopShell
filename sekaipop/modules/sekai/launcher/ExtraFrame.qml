@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.modules.common
 import qs.modules.common.widgets
 
@@ -12,9 +11,6 @@ import qs.modules.common.widgets
 // The card's size is the frame's width/height; the shadow hangs outside it.
 Item {
     id: root
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
 
     default property alias content: inner.data
     property real radius: 24
@@ -42,21 +38,21 @@ Item {
 
     // hard shadow
     Rectangle {
-        x: mt.shadowOffset
-        y: mt.shadowOffset
+        x: Theme.shadowOffset
+        y: Theme.shadowOffset
         width: root.width
         height: root.height
         radius: root.radius
-        color: mt.lineShadow
+        color: Theme.lineShadow
     }
 
     Rectangle {
         id: face
         anchors.fill: parent
         radius: root.radius
-        color: mt.colBg
-        border.width: mt.borderWidth
-        border.color: mt.line
+        color: Theme.colBg
+        border.width: Theme.borderWidth
+        border.color: Theme.line
         clip: true
         antialiasing: true
 
@@ -69,7 +65,7 @@ Item {
         Item {
             id: inner
             anchors.fill: parent
-            anchors.margins: mt.borderWidth
+            anchors.margins: Theme.borderWidth
         }
     }
 

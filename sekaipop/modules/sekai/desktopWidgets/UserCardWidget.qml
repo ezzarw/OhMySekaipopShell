@@ -57,56 +57,19 @@ import qs.modules.sekai.editMode
 PanelWindow {
     id: win
 
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(screen)
-
     function resetPosition(): void {
-        win.clearSpot();
+        UserCardService.posX = -1;
+        UserCardService.posY = -1;
         win.place();
-        win.saveSpot(card.x, card.y);
+        UserCardService.setPosition(card.x, card.y, win.screen ? win.screen.name : "", win.uiScale);
     }
     // Which monitor it lives on, by name (`hyprctl monitors`), e.g. "DP-1".
     // Empty = the monitor the card was last dropped on (remembered in
     // UserCardService), or the first screen if it has never been moved.
     property string monitor: ""
 
-    // A copy on another monitor (WidgetClones.qml): the same widget, with a spot of its own. The main
-    // copy keeps its spot in the service as before.
-    property bool clone: false
-
-    readonly property var cloneSpot: win.clone ? WidgetClones.spot("usercard", win.wantedScreen) : null
-    readonly property bool spotReady: win.clone ? (WidgetClones.loaded && win.cloneSpot !== null) : UserCardService.loaded
-    readonly property real spotX: win.clone ? (win.cloneSpot ? win.cloneSpot.x : -1) : UserCardService.posX
-    readonly property real spotY: win.clone ? (win.cloneSpot ? win.cloneSpot.y : -1) : UserCardService.posY
-    readonly property real spotScale: win.clone ? (win.cloneSpot ? win.cloneSpot.scale : 0) : UserCardService.posScale
-
-    function saveSpot(x, y): void {
-        if (win.clone)
-            WidgetClones.setSpot("usercard", win.wantedScreen, x, y, win.uiScale)
-        else
-            UserCardService.setPosition(x, y, win.screen ? win.screen.name : "", win.uiScale)
-    }
-
-    function clearSpot(): void {
-        if (win.clone) {
-            WidgetClones.clearSpot("usercard", win.wantedScreen)
-        } else {
-            UserCardService.posX = -1
-            UserCardService.posY = -1
-        }
-    }
-
-    function fixSpotScale(): void {
-        if (win.clone) {
-            WidgetClones.setSpot("usercard", win.wantedScreen, win.spotX, win.spotY, win.uiScale)
-        } else {
-            UserCardService.posScale = win.uiScale
-            UserCardService.persist()
-        }
-    }
-
     readonly property string wantedScreen: win.monitor !== "" ? win.monitor : UserCardService.screenName
-    screen: Quickshell.screens.find(s => s.name === win.wantedScreen) ?? DesktopMonitors.fallbackScreen
+    screen: Quickshell.screens.find(s => s.name === win.wantedScreen) ?? Quickshell.screens[0]
 
     // This monitor's scale (scale.json / services/ShellScale.qml). The card is
     // drawn in design pixels inside a ScaleHost, so `roomW` x `roomH` is the
@@ -279,7 +242,7 @@ PanelWindow {
 
     Process {
         running: true
-        command: ["uname", "-n"]   // `hostname` is not installed by default on Arch (inetutils)
+        command: ["hostname"]
         stdout: StdioCollector {
             onStreamFinished: win.hostName = text.trim()
         }
@@ -357,15 +320,15 @@ PanelWindow {
         // still smaller than the card (the clamp below would put it at 0, 0).
         if (!force && (!UserCardService.loaded || win.roomW < card.width || win.roomH < card.height))
             return
-        let x = win.spotX
-        let y = win.spotY
+        let x = UserCardService.posX
+        let y = UserCardService.posY
         if (x < 0 || y < 0) {
             x = 384
             y = 96
-        } else if (win.spotScale > 0 && win.uiScale > 0) {
+        } else if (UserCardService.posScale > 0 && win.uiScale > 0) {
             // Saved at another shell scale: same spot on the screen, not the
             // same design pixels (the card keeps its top-left corner).
-            const k = win.spotScale / win.uiScale
+            const k = UserCardService.posScale / win.uiScale
             x *= k
             y *= k
         }
@@ -384,8 +347,10 @@ PanelWindow {
             // A position saved before the scale was kept with it: it was in design
             // pixels of the scale in use now (nothing has changed it since), so
             // keep that from here on.
-            if (win.spotReady && win.spotX >= 0 && win.spotScale <= 0 && !dragArea.drag.active)
-                win.fixSpotScale()
+            if (UserCardService.loaded && UserCardService.posX >= 0 && UserCardService.posScale <= 0 && !dragArea.drag.active) {
+                UserCardService.posScale = win.uiScale
+                UserCardService.persist()
+            }
             if (!chrome.dragging && !dragArea.drag.active)
                 win.place(!win.placed && UserCardService.loaded)
         }
@@ -399,13 +364,6 @@ PanelWindow {
     Component.onCompleted: {
         win.reveal = win.want ? 1 : 0
         win.place()
-    }
-
-    // The spot of a copy changed (a drag, a reset): put the card there.
-    Connections {
-        target: WidgetClones
-        enabled: win.clone
-        function onSpotsChanged() { follow.restart() }
     }
 
     Connections {
@@ -526,7 +484,7 @@ PanelWindow {
     // Edit Desktop's shelf shows the card as it really looks: a picture of it,
     // taken every second while the mode is on (EditPreview.qml).
     EditPreview {
-        widgetId: win.clone ? "" : "usercard"
+        widgetId: "usercard"
         target: card
         pixelRatio: win.uiScale
     }
@@ -537,18 +495,12 @@ PanelWindow {
     component MaskedPhoto: Item {
         id: mp
 
-        // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-        readonly property var mt: Theme.of(QsWindow.window)
-
         property url source: ""
-        // Which part of it shows (PanelImages.framingFor: the same framing as the Quick
-        // Panel's, drawn into this slot's own shape); null = centred.
-        property var framing: null
         property real radius: 10                       // radius of this item's own edge (the outline's inner edge)
         property real bleed: 2                         // how far the picture runs under the outline
-        property real frameWidth: mt.borderWidth    // the Pill's outline width
+        property real frameWidth: Theme.borderWidth    // the Pill's outline width
         property real frameRadius: mp.radius + mp.frameWidth
-        property color frameColor: mt.pLine
+        property color frameColor: Theme.pLine
 
         readonly property bool ready: img.status === Image.Ready
         readonly property real texel: win.uiScale * (win.screen ? win.screen.devicePixelRatio : 1)
@@ -571,14 +523,17 @@ PanelWindow {
                 maskSource: photoMask
             }
 
-            FramedImage {
+            Image {
                 id: img
                 anchors.fill: parent
                 source: mp.source
-                framing: mp.framing
-                clipped: false
-                // One pixel of picture per texture pixel, as the layer is drawn.
-                decodeScale: mp.texel * mp.oversample
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                smooth: true
+                // Same size as the layer texture: one pixel of picture per
+                // texture pixel.
+                sourceSize: Qt.size(photoLayer.layer.textureSize.width,
+                                    photoLayer.layer.textureSize.height)
             }
         }
 
@@ -627,9 +582,6 @@ PanelWindow {
     component StatKey: Item {
         id: sk
 
-        // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-        readonly property var mt: Theme.of(QsWindow.window)
-
         property string label: ""
         property string value: ""
         property bool gradientFill: false
@@ -653,18 +605,18 @@ PanelWindow {
 
         Gradient {
             id: keyFill
-            GradientStop { position: 0.0; color: mt.accentMint }
-            GradientStop { position: 1.0; color: mt.accentCyan }
+            GradientStop { position: 0.0; color: Theme.accentMint }
+            GradientStop { position: 1.0; color: Theme.accentCyan }
         }
 
         Pill {
             id: keyPill
             anchors.fill: parent
             cornerRadius: 15
-            ringWidth: mt.borderWidth + mt.whiteLine
+            ringWidth: Theme.borderWidth + Theme.whiteLine
             shadowDx: 3
             shadowDy: 4
-            fillColor: mt.chipFill
+            fillColor: Theme.chipFill
             fillGradient: sk.gradientFill ? keyFill : null
 
             Column {
@@ -676,12 +628,12 @@ PanelWindow {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: sk.label
-                    color: sk.gradientFill ? mt.colBorder : mt.chipInk
+                    color: sk.gradientFill ? Theme.colBorder : Theme.chipInk
                     opacity: 0.7
-                    font.family: mt.fontFamily
+                    font.family: Theme.fontFamily
                     font.pixelSize: 9
                     font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
+                    font.styleName: Theme.fontStyleBold
                     font.letterSpacing: 1.5
                 }
 
@@ -691,13 +643,13 @@ PanelWindow {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: sk.value
-                    color: sk.gradientFill ? mt.colBorder : mt.chipInk
+                    color: sk.gradientFill ? Theme.colBorder : Theme.chipInk
                     fontSizeMode: Text.HorizontalFit
                     minimumPixelSize: 10
-                    font.family: mt.fontFamily
+                    font.family: Theme.fontFamily
                     font.pixelSize: 19
                     font.weight: Font.ExtraBold
-                    font.styleName: mt.fontStyleBold
+                    font.styleName: Theme.fontStyleBold
                 }
             }
         }
@@ -707,9 +659,6 @@ PanelWindow {
     // the one before (`order`), so the minute tick runs across the banner.
     component SparkDiamond: Rectangle {
         id: sp
-
-        // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-        readonly property var mt: Theme.of(QsWindow.window)
 
         property int order: 0
         property real size: 12
@@ -721,9 +670,9 @@ PanelWindow {
         radius: sp.size / 4
         rotation: 45
         scale: sp.pop
-        color: sp.solid ? mt.colBorder : "#ffffff"
+        color: sp.solid ? Theme.colBorder : "#ffffff"
         border.width: 2
-        border.color: mt.colBorder
+        border.color: Theme.colBorder
         antialiasing: true
 
         SequentialAnimation {
@@ -793,10 +742,10 @@ PanelWindow {
                 // the hard shadow underneath.
                 readonly property int contentW: 286
                 readonly property int contentH: 238
-                readonly property int inset: mt.borderWidth + mt.outerRingWidth + 10
+                readonly property int inset: Theme.borderWidth + Theme.outerRingWidth + 10
 
                 width: card.contentW + card.inset * 2
-                height: card.contentH + card.inset * 2 + mt.shadowOffset
+                height: card.contentH + card.inset * 2 + Theme.shadowOffset
 
                 // How much attitude the keys have. 0 / 0 = a flat, level row.
                 readonly property real tilt: 2.5       // degrees, outer keys
@@ -804,7 +753,7 @@ PanelWindow {
 
                 // On the navy chip: bright accent in the dark modes, navy ink in
                 // Light (where the chip is pale and mint would vanish).
-                readonly property color glow: mt.dark ? mt.accentMint : mt.colBorder
+                readonly property color glow: Theme.dark ? Theme.accentMint : Theme.colBorder
 
                 scale: Math.max(0, win.reveal) * (win.placed ? 1 : 0) * (0.7 + 0.3 * Math.max(0, win.swapK))
                 opacity: Math.max(0, Math.min(1, win.swapK))
@@ -844,11 +793,11 @@ PanelWindow {
                 // hard shadow as the bar, the dock, the To-Do card and the clock.
                 Pill {
                     anchors.fill: parent
-                    cornerRadius: mt.radiusOuter
-                    ringWidth: mt.borderWidth + mt.outerRingWidth
-                    ringColorTop: mt.pSurfaceRing
+                    cornerRadius: Theme.radiusOuter
+                    ringWidth: Theme.borderWidth + Theme.outerRingWidth
+                    ringColorTop: Theme.pSurfaceRing
                     ringColorBottom: ringColorTop
-                    fillColor: mt.pSurface
+                    fillColor: Theme.pSurface
                 }
 
                 // Edit Desktop: outline, corner diamonds, a tag and a drag
@@ -860,8 +809,8 @@ PanelWindow {
                     roomW: win.roomW
                     roomH: win.roomH
                     screenName: win.screen ? win.screen.name : ""
-                    onMoved: win.saveSpot(card.x, card.y)
-                    onRemoveRequested: EditMode.removeFrom("usercard", win.screen ? win.screen.name : "")
+                    onMoved: UserCardService.setPosition(card.x, card.y, win.screen ? win.screen.name : "", win.uiScale)
+                    onRemoveRequested: UserCardService.setShown(false)
                 }
 
                 // Left button: drag the card on the normal desktop, unless Lock all
@@ -904,7 +853,7 @@ PanelWindow {
                         // about a drag that is not its own shield's.
                         chrome.ownDrag = drag.active
                         if (!drag.active)
-                            win.saveSpot(card.x, card.y)
+                            UserCardService.setPosition(card.x, card.y, win.screen ? win.screen.name : "", win.uiScale)
                     }
                 }
 
@@ -924,11 +873,11 @@ PanelWindow {
                         width: card.contentW
                         height: 88                     // 84 cap + 4 shadow
                         cornerRadius: 16
-                        ringWidth: mt.borderWidth   // no white ring: the picture meets the outline
+                        ringWidth: Theme.borderWidth   // no white ring: the picture meets the outline
                         fillGradient: Gradient {
                             orientation: Gradient.Horizontal
-                            GradientStop { position: 0.0; color: mt.accentMint }
-                            GradientStop { position: 1.0; color: mt.accentCyan }
+                            GradientStop { position: 0.0; color: Theme.accentMint }
+                            GradientStop { position: 1.0; color: Theme.accentCyan }
                         }
 
                         // The Quick Panel's banner picture, when one is picked.
@@ -936,11 +885,10 @@ PanelWindow {
                             id: bannerPhoto
                             anchors.fill: parent
                             source: PanelImages.banner
-                            framing: PanelImages.framingFor("banner")
                             radius: Math.max(0, banner.cornerRadius - banner.ringWidth)
                             frameWidth: banner.borderWidth
                             frameRadius: banner.cornerRadius
-                            frameColor: banner.classicScope ? mt.pLine : mt.line
+                            frameColor: banner.classicScope ? Theme.pLine : Theme.line
                         }
 
                         // Otherwise: diamonds, kept clear of the avatar (bottom
@@ -970,8 +918,8 @@ PanelWindow {
                         x: card.contentW - greetChip.width - 14
                         y: 10
                         cornerRadius: 10
-                        ringWidth: mt.borderWidth + mt.whiteLine
-                        fillColor: mt.chipFill
+                        ringWidth: Theme.borderWidth + Theme.whiteLine
+                        fillColor: Theme.chipFill
                         rotation: 3
                         transformOrigin: Item.Center
 
@@ -979,11 +927,11 @@ PanelWindow {
                             id: greetText
                             anchors.centerIn: parent
                             text: win.greeting
-                            color: mt.chipInk
-                            font.family: mt.fontFamily
+                            color: Theme.chipInk
+                            font.family: Theme.fontFamily
                             font.pixelSize: 11
                             font.weight: Font.ExtraBold
-                            font.styleName: mt.fontStyleBold
+                            font.styleName: Theme.fontStyleBold
                             font.letterSpacing: 1.2
                         }
                     }
@@ -1025,10 +973,10 @@ PanelWindow {
                             id: avatarPill
                             anchors.fill: parent
                             cornerRadius: 26
-                            ringWidth: mt.borderWidth   // no white ring: the picture meets the outline
+                            ringWidth: Theme.borderWidth   // no white ring: the picture meets the outline
                             shadowDx: 3
                             shadowDy: 4
-                            fillColor: mt.chipFill
+                            fillColor: Theme.chipFill
                             pressed: card.avatarDown
 
                             // No picture picked yet: your initial.
@@ -1037,10 +985,10 @@ PanelWindow {
                                 visible: !avatarPhoto.ready
                                 text: win.userName.charAt(0).toUpperCase()
                                 color: card.glow
-                                font.family: mt.fontFamily
+                                font.family: Theme.fontFamily
                                 font.pixelSize: 46
                                 font.weight: Font.ExtraBold
-                                font.styleName: mt.fontStyleBold
+                                font.styleName: Theme.fontStyleBold
                             }
 
                             // The Quick Panel's avatar picture.
@@ -1048,11 +996,10 @@ PanelWindow {
                                 id: avatarPhoto
                                 anchors.fill: parent
                                 source: PanelImages.avatar
-                            framing: PanelImages.framingFor("avatar")
                                 radius: Math.max(0, avatarPill.cornerRadius - avatarPill.ringWidth)
                                 frameWidth: avatarPill.borderWidth
                                 frameRadius: avatarPill.cornerRadius
-                                frameColor: avatarPill.classicScope ? mt.pLine : mt.line
+                                frameColor: avatarPill.classicScope ? Theme.pLine : Theme.line
                             }
                         }
                     }
@@ -1096,9 +1043,9 @@ PanelWindow {
                                 y: Math.sin(ang) * dist - height / 2
                                 scale: 1.15 - burst.t * 0.85
                                 opacity: 1 - burst.t * burst.t
-                                color: index % 3 === 0 ? mt.accentMint : (index % 3 === 1 ? mt.accentCyan : "#ffffff")
+                                color: index % 3 === 0 ? Theme.accentMint : (index % 3 === 1 ? Theme.accentCyan : "#ffffff")
                                 border.width: 2
-                                border.color: mt.colBorder
+                                border.color: Theme.colBorder
                                 antialiasing: true
                             }
                         }
@@ -1112,11 +1059,11 @@ PanelWindow {
                         width: card.contentW - 112
                         elide: Text.ElideRight
                         text: win.userName
-                        color: mt.pInk
-                        font.family: mt.fontFamily
+                        color: Theme.pInk
+                        font.family: Theme.fontFamily
                         font.pixelSize: 22
                         font.weight: Font.ExtraBold
-                        font.styleName: mt.fontStyleBold
+                        font.styleName: Theme.fontStyleBold
                     }
 
                     Text {
@@ -1126,8 +1073,8 @@ PanelWindow {
                         width: card.contentW - 112
                         elide: Text.ElideRight
                         text: win.hostName !== "" ? "@" + win.hostName : ""
-                        color: mt.pInkSub
-                        font.family: mt.fontFamily
+                        color: Theme.pInkSub
+                        font.family: Theme.fontFamily
                         font.pixelSize: 12
                         font.weight: Font.DemiBold
                     }
@@ -1179,7 +1126,7 @@ PanelWindow {
                             height: 30
                             cornerRadius: 10
                             ringWidth: 3
-                            fillColor: mt.chipFill
+                            fillColor: Theme.chipFill
                             rotation: 3
                             transformOrigin: Item.Center
 
@@ -1189,10 +1136,10 @@ PanelWindow {
                                 verticalAlignment: Text.AlignVCenter
                                 text: Math.round(win.dayFrac * 100) + "%"
                                 color: card.glow
-                                font.family: mt.fontFamily
+                                font.family: Theme.fontFamily
                                 font.pixelSize: 15
                                 font.weight: Font.ExtraBold
-                                font.styleName: mt.fontStyleBold
+                                font.styleName: Theme.fontStyleBold
                             }
                         }
 
@@ -1203,11 +1150,11 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             anchors.verticalCenterOffset: -2
                             text: "TODAY"
-                            color: mt.pInkSub
-                            font.family: mt.fontFamily
+                            color: Theme.pInkSub
+                            font.family: Theme.fontFamily
                             font.pixelSize: 10
                             font.weight: Font.ExtraBold
-                            font.styleName: mt.fontStyleBold
+                            font.styleName: Theme.fontStyleBold
                             font.letterSpacing: 1.5
                         }
 
@@ -1233,9 +1180,9 @@ PanelWindow {
                                 width: parent.width
                                 height: 12
                                 radius: 6
-                                color: mt.pSurfaceDivider
+                                color: Theme.pSurfaceDivider
                                 border.width: 2
-                                border.color: mt.pLine
+                                border.color: Theme.pLine
                             }
 
                             // What is gone of today.
@@ -1248,8 +1195,8 @@ PanelWindow {
 
                                 gradient: Gradient {
                                     orientation: Gradient.Horizontal
-                                    GradientStop { position: 0.0; color: mt.accentMint }
-                                    GradientStop { position: 1.0; color: mt.accentCyan }
+                                    GradientStop { position: 0.0; color: Theme.accentMint }
+                                    GradientStop { position: 1.0; color: Theme.accentCyan }
                                 }
 
                                 Behavior on width {
@@ -1269,7 +1216,7 @@ PanelWindow {
                                     width: 3
                                     height: 12
                                     radius: 1.5
-                                    color: mt.pLine
+                                    color: Theme.pLine
                                     opacity: 0.45
                                 }
                             }
@@ -1281,9 +1228,9 @@ PanelWindow {
                                 height: track.headSize
                                 radius: 3
                                 rotation: 45
-                                color: mt.accentMint
+                                color: Theme.accentMint
                                 border.width: 2
-                                border.color: mt.pLine
+                                border.color: Theme.pLine
                                 x: track.headX
 
                                 Behavior on x {

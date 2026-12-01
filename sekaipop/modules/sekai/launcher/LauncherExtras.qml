@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import qs.services
 import "Calc.js" as Calc
 import "../../common/functions/Extras.js" as X
@@ -28,9 +27,6 @@ import qs.modules.common.widgets
 // asks (`doneRequested`) and QuickPanel.qml does it.
 Item {
     id: root
-
-    // This monitor's theme: Theme.of() gives the shell's own unless the monitor has one.
-    readonly property var mt: Theme.of(QsWindow.window)
 
     // ===== given =====
     // The Apps search box's text.
@@ -196,16 +192,7 @@ Item {
         }
         return false
     }
-   // Ctrl+Left / Ctrl+Right on the emoji card: previous / next category.
-    // true = handled.
-    function cycleCardTab(step) {
-        if (root.cardMode !== "emoji")
-            return false
-            const it = cardLoader.item
-            if (it && it.cycleTab)
-                it.cycleTab(step)
-                return true
-    }
+
     // Down or Up while the rows are showing. `gridHasPick` / `gridOnFirstRow` come from
     // the face. Returns "grid" when the pick should go to the first app, "rows" when
     // it moved among the rows (or stayed), and "" when this has nothing to do with it.
@@ -249,16 +236,6 @@ Item {
             return true
         }
         return false
-    }
-
-    // Ctrl+P on the clipboard card pins (or unpins) the picked entry. true = it was ours.
-    function pinKey() {
-        if (root.cardMode !== "clip")
-            return false
-        const it = cardLoader.item
-        if (it && it.togglePin)
-            it.togglePin()
-        return true
     }
 
     // Tab on the web card changes the search engine.
@@ -446,7 +423,6 @@ Item {
                 root.doneRequested()
             }
             onDeleteRequested: entry => extras.deleteClip(entry)
-            onPinRequested: entry => extras.togglePin(entry)
             onCloseRequested: root.doneRequested()
         }
     }
@@ -537,7 +513,7 @@ Item {
                     width: parent.width - 4
                     height: parent.height - 4
                     radius: height / 2
-                    color: mt.pLineShadow
+                    color: Theme.pLineShadow
                     antialiasing: true
                 }
 
@@ -547,9 +523,9 @@ Item {
                     anchors.bottomMargin: 4
                     radius: height / 2
                     color: rowItem.confirming ? ScrapbookTheme.tapeCoral
-                        : (rowItem.picked || rowArea.containsMouse) ? mt.accentMint : mt.pSurface
+                        : (rowItem.picked || rowArea.containsMouse) ? Theme.accentMint : Theme.pSurface
                     border.width: rowItem.picked || rowItem.confirming ? 5 : 3
-                    border.color: mt.pLine
+                    border.color: Theme.pLine
                     antialiasing: true
 
                     MaterialIcon {
@@ -572,8 +548,8 @@ Item {
                             width: parent.width
                             text: rowItem.modelData.title
                             elide: Text.ElideRight
-                            color: mt.pInk
-                            font.family: mt.fontFamily
+                            color: Theme.pInk
+                            font.family: Theme.fontFamily
                             font.pixelSize: 22
                             font.weight: Font.ExtraBold
                         }
@@ -583,8 +559,8 @@ Item {
                             text: rowItem.confirming ? "Press Enter again to confirm" : rowItem.modelData.sub
                             visible: text !== ""
                             elide: Text.ElideRight
-                            color: mt.pInkSub
-                            font.family: mt.fontFamily
+                            color: Theme.pInkSub
+                            font.family: Theme.fontFamily
                             font.pixelSize: 15
                             font.weight: Font.Bold
                         }
