@@ -440,6 +440,16 @@ done
 printf '  %s[note]%s if you log in from a display manager, pick plain Hyprland, not the uwsm one (end-4 says the same)%s\n' "$Y" "$Z" ""
 
 # --------------------------------------------------------------------------
+section "Google Calendar sync (optional)"
+# --------------------------------------------------------------------------
+cmd 2 go go pac "build gcal-sync (Google Calendar sync)"
+if [ -x "$HOME/.local/bin/gcal-sync" ]; then
+    record 2 "gcal-sync built" 1 "" pac
+else
+    record 2 "gcal-sync built" 0 go pac "re-run ./install.sh to build it (needs go)"
+fi
+
+# --------------------------------------------------------------------------
 section "Rice folder (only if already copied)"
 # --------------------------------------------------------------------------
 RICE="${SEKAIPOP_DIR:-$HOME/.config/quickshell/sekaipop}"

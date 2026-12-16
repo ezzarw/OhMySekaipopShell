@@ -261,6 +261,41 @@ elif [ -n "$QTV" ]; then
     ok "Qt $QTV: the shipped shaders work as they are"
 fi
 
+# ------------------------------------------------------------------ gcal-sync
+step "Google Calendar sync (gcal-sync)"
+GCAL_SRC="$HERE/tools/gcal-sync"
+GCAL_BIN="$HOME/.local/bin/gcal-sync"
+GCAL_CFG="$CFG/gcal-sync"
+GCAL_UNITS="$CFG/systemd/user"
+if [ "$DRY" = 1 ]; then
+    info "would build $GCAL_BIN from tools/gcal-sync (needs go) and install its systemd user units"
+elif [ ! -f "$GCAL_SRC/go.mod" ]; then
+    info "tools/gcal-sync not found in this checkout; skipped"
+elif ! have go; then
+    warn "go not found: gcal-sync was not built (install the 'go' package, then re-run ./install.sh --no-deps)"
+else
+    mkdir -p "$(dirname "$GCAL_BIN")"
+    if (cd "$GCAL_SRC" && CGO_ENABLED=0 go build -mod=vendor -trimpath -ldflags="-s -w" -o "$GCAL_BIN.tmp" .) && mv "$GCAL_BIN.tmp" "$GCAL_BIN"; then
+        ok "built $GCAL_BIN"
+    else
+        rm -f "$GCAL_BIN.tmp"
+        fail "could not build gcal-sync (go build failed)"
+    fi
+    if [ -d "$GCAL_SRC/systemd" ] && have systemctl; then
+        mkdir -p "$GCAL_UNITS"
+        cp -a "$GCAL_SRC/systemd/gcal-sync.service" "$GCAL_SRC/systemd/gcal-sync.timer" "$GCAL_UNITS/" \
+            || fail "could not install gcal-sync systemd user units"
+        systemctl --user daemon-reload >/dev/null 2>&1 || warn "could not reload the systemd user manager"
+        if [ -f "$GCAL_CFG/credentials.json" ] || [ -f "$GCAL_CFG/url" ]; then
+            systemctl --user enable --now gcal-sync.timer >/dev/null 2>&1 \
+                && ok "gcal-sync.timer enabled (every 30 minutes)" \
+                || warn "could not enable gcal-sync.timer"
+        else
+            info "not enabled yet: see tools/gcal-sync/README.md, then: systemctl --user enable --now gcal-sync.timer"
+        fi
+    fi
+fi
+
 # ------------------------------------------------------------------ optional Kitty colours
 step "Kitty colours"
 KITTY_THEME="$RICE/scripts/theming/app-theme.sh"

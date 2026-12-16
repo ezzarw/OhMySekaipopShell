@@ -205,6 +205,7 @@ cd SekaiPop
 install.sh   install-deps.sh   check-deps.sh
 hypr/        Hyprland (Lua) config
 sekaipop/    the shell itself
+tools/       optional companions (gcal-sync: Google Calendar -> calendar card)
 ```
 
 </details>
@@ -280,6 +281,21 @@ The installer never sends Kitty mutation IPC to a possibly old shell or one with
 ### Your own changes
 
 Edit the files in `~/.config/hypr/custom/` (`keybinds.lua`, `rules.lua`, `variables.lua`, `env.lua`, `execs.lua`, `general.lua`). They load after the defaults and are never overwritten. Give a keybind a description like `"Apps: My thing"` and the cheatsheet lists it.
+
+### Google Calendar sync
+
+The desktop calendar card reads local events from `~/.local/state/sekaipop/calendarcard.json`. The bundled `tools/gcal-sync` helper mirrors upcoming Google Calendar events into it (ids prefixed `gcal:`; manual card events are kept) and reloads the shell through IPC. It runs read-only, on a 30-minute systemd user timer.
+
+- **OAuth mode (recommended):** works with every calendar you can read, including shared/subscribed ones. Create a Desktop OAuth client in Google Cloud Console and save it as `~/.config/gcal-sync/credentials.json`, then run `~/.local/bin/gcal-sync -auth`.
+- **iCal fallback:** put one or more *Secret address in iCal format* URLs in `~/.config/gcal-sync/url` (one per line).
+
+The installer builds the binary and installs `gcal-sync.service` / `gcal-sync.timer`; the timer is enabled automatically when a credentials or iCal URL file already exists, otherwise enable it after setup:
+
+```bash
+systemctl --user enable --now gcal-sync.timer
+```
+
+Full setup steps, flags and privacy notes: [tools/gcal-sync/README.md](tools/gcal-sync/README.md). Never commit `credentials.json`, `token.json` or `url` — they stay in `~/.config/gcal-sync/` and are git-ignored.
 
 ### Plugins
 

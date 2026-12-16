@@ -1,0 +1,7 @@
+[Unit]
+Description=Sync Google Calendar (read-only) into the SekaiPop calendar card
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/gcal-sync

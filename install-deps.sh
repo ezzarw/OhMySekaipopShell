@@ -143,6 +143,7 @@ FEATURES=(
   plasma-nm kde-cli-tools blueman
   dconf glib2 adw-gtk-theme xorg-xrdb
   libcanberra sound-theme-freedesktop pacman-contrib
+  go
 )
 OPTIONAL=( python-aubio songrec mpvpaper nwg-displays hypridle nodejs pnpm cloudflare-warp-bin )
 
