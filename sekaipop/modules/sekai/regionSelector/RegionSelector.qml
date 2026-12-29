@@ -46,6 +46,9 @@ Scope {
 
         readonly property string pic: RegionService.tmpDir + "/shot-" + (screen ? screen.name : "x") + ".png"
         property bool shotReady: false
+        // Wait to map the overlay until grim finishes, otherwise the compositor
+        // can draw the dim / hover tint / crosshair into the captured frame.
+        visible: shotReady
         // The frozen picture's own pixels per logical pixel.
         readonly property real pixelsPerPoint: shotImage.status === Image.Ready && width > 0
             ? shotImage.implicitWidth / width : (screen ? screen.devicePixelRatio : 1)
@@ -78,7 +81,12 @@ Scope {
 
         Process {
             id: grabber
-            onExited: code => win.shotReady = (code === 0)
+            onExited: code => {
+                if (code === 0)
+                    win.shotReady = true
+                else
+                    RegionService.hide()
+            }
         }
 
         // Windows on this monitor's active workspace, in this window's pixels.

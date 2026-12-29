@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # get.sh: the one-command installer for SekaiPop.
 #
-#   bash <(curl -fsSL https://raw.githubusercontent.com/Blapples/SekaiPop/main/get.sh)
+#   bash <(curl -fsSL https://raw.githubusercontent.com/ezzarw/OhMySekaipopShell/main/get.sh)
 #
 # It downloads SekaiPop into a temporary folder, runs install.sh from there (so nobody
 # has to clone, chmod or cd), and cleans up afterwards. Everything after the script is
 # passed on to install.sh, for example:
 #
-#   bash <(curl -fsSL https://raw.githubusercontent.com/Blapples/SekaiPop/main/get.sh) --dry-run
-#   bash <(curl -fsSL https://raw.githubusercontent.com/Blapples/SekaiPop/main/get.sh) --yes --hypr merge
+#   bash <(curl -fsSL https://raw.githubusercontent.com/ezzarw/OhMySekaipopShell/main/get.sh) --dry-run
+#   bash <(curl -fsSL https://raw.githubusercontent.com/ezzarw/OhMySekaipopShell/main/get.sh) --yes --hypr merge
+#   bash <(curl -fsSL https://raw.githubusercontent.com/ezzarw/OhMySekaipopShell/main/get.sh) --check
 #
 # The "curl ... | bash -s -- --dry-run" form works too.
 #
@@ -22,12 +23,12 @@
 
 set -euo pipefail
 
-REPO=${SEKAIPOP_REPO:-https://github.com/Blapples/SekaiPop.git}
+REPO=${SEKAIPOP_REPO:-https://github.com/ezzarw/OhMySekaipopShell.git}
 REF=${SEKAIPOP_REF:-main}
 KEEP=${SEKAIPOP_DIR:-}
-# A preview uses a disposable download even when a persistent checkout was configured.
+# A preview or read-only check uses a disposable download even when a persistent checkout was configured.
 for a in "$@"; do
-    case "$a" in --dry-run) KEEP= ;; --) break ;; esac
+    case "$a" in --dry-run|--check|--check-core) KEEP= ;; --) break ;; esac
 done
 
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then B=$'\e[1m'; D=$'\e[2m'; C=$'\e[38;5;80m'; R=$'\e[38;5;203m'; Z=$'\e[0m'; else B=; D=; C=; R=; Z=; fi
@@ -72,7 +73,12 @@ chmod +x "$DIR/install.sh" "$DIR/install-deps.sh" "$DIR/check-deps.sh" 2>/dev/nu
 # ---- install.sh asks questions with read: give it the real terminal, because under
 #      "curl | bash" its stdin is this script, not the keyboard
 QUIET=0
-for a in "$@"; do case "$a" in --yes|-y|--dry-run|-h|--help) QUIET=1 ;; esac; done
+for a in "$@"; do
+    case "$a" in
+        --yes|-y|--dry-run|--check|--check-core|--restore-kitty|-h|--help) QUIET=1 ;;
+        --) break ;;
+    esac
+done
 if [ -t 0 ]; then
     INPUT=/dev/stdin
 elif { : </dev/tty; } 2>/dev/null; then

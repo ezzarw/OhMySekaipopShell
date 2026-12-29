@@ -28,6 +28,12 @@ Item {
         Component.onCompleted: if (!root.paused) play()
     }
 
+    // Loader assigns `path` immediately after this component is created.  At
+    // startup that happens after Component.onCompleted, so the initial play()
+    // above can run while source is still empty.  Unlock used to hide this
+    // race because the paused binding changed and called play() again.
+    onPathChanged: if (root.path !== "" && !root.paused) player.play()
+
     onPausedChanged: {
         if (paused) {
             player.pause()

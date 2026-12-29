@@ -99,12 +99,24 @@ apply_mode() {
 }
 
 menu() {
-    local choice
-    choice=$(printf '%s\n' \
-        "Presentasi  ·  mirror layar laptop" \
-        "Monitor kedua  ·  extend ke kanan" \
-        "Matikan HDMI" \
-        | wofi --dmenu --prompt "Mode HDMI" --width 380 --height 200 --cache-file /dev/null 2>/dev/null)
+    local choice=""
+    local opts=$'Presentasi  ·  mirror layar laptop\nMonitor kedua  ·  extend ke kanan\nMatikan HDMI'
+
+    if command -v wofi >/dev/null 2>&1; then
+        choice=$(printf '%s\n' "$opts" | wofi --dmenu --prompt "Mode HDMI" --width 380 --height 200 --cache-file /dev/null 2>/dev/null)
+    elif command -v fuzzel >/dev/null 2>&1; then
+        choice=$(printf '%s\n' "$opts" | fuzzel --dmenu --prompt "Mode HDMI: " --width 40 --lines 3 2>/dev/null)
+    elif command -v rofi >/dev/null 2>&1; then
+        choice=$(printf '%s\n' "$opts" | rofi -dmenu -p "Mode HDMI" 2>/dev/null)
+    elif command -v zenity >/dev/null 2>&1; then
+        choice=$(zenity --list --title="Mode HDMI" --column="Mode" \
+            "Presentasi  ·  mirror layar laptop" \
+            "Monitor kedua  ·  extend ke kanan" \
+            "Matikan HDMI" 2>/dev/null)
+    else
+        notify "Mode HDMI" "Install wofi/fuzzel/rofi/zenity atau jalankan: hdmi-mode.sh present|extend|off"
+        return 1
+    fi
 
     case "${choice:-}" in
         Presentasi*) apply_mode present ;;

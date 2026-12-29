@@ -55,6 +55,8 @@ Item {
     // else the desktop's (WallpaperService.lockPathFor decides). One place, so
     // the real lock surface and LockRing.qml's copy of it can never differ.
     readonly property string wallpaperFile: WallpaperService.lockImagePathFor(root.screenName)
+    readonly property string wallpaperPath: WallpaperService.lockPathFor(root.screenName)
+    readonly property bool wallpaperVideo: WallpaperService.isVideo(root.wallpaperPath)
 
     readonly property real u: Math.max(0.55, root.height / 1080) * root.uiScale
     function px(n) {
@@ -314,11 +316,36 @@ Item {
     Image {
         id: wallpaper
         anchors.fill: parent
-        visible: !root.blurWallpaper
+        visible: !root.blurWallpaper && !root.wallpaperVideo
         asynchronous: true
         fillMode: Image.PreserveAspectCrop
         sourceSize: Qt.size(Math.max(1, root.width), Math.max(1, root.height))
         source: root.wallpaperFile !== "" ? ("file://" + root.wallpaperFile) : ""
+    }
+
+    // Keep video wallpapers alive on the lock surface too.  The desktop
+    // player is paused while locked, so the lockscreen needs its own player;
+    // otherwise it can only show the generated first-frame still.
+    Loader {
+        anchors.fill: parent
+        active: root.wallpaperVideo
+        source: Qt.resolvedUrl("../background/VideoWallpaper.qml")
+        onLoaded: {
+            item.path = root.wallpaperPath
+            item.paused = false
+        }
+        Binding {
+            target: parent.item
+            property: "path"
+            value: root.wallpaperPath
+            when: parent.item !== null
+        }
+        Binding {
+            target: parent.item
+            property: "paused"
+            value: false
+            when: parent.item !== null
+        }
     }
 
     MultiEffect {

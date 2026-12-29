@@ -41,7 +41,8 @@ hl.bind("SUPER + SHIFT + V", hl.dsp.exec_cmd(ipcCall .. "launcherphone toggleMod
 -- 5b. Mode HDMI (Super + Shift + D, padanan Win+P di Windows)
 -- Menu: Presentasi (mirror layar laptop) / Monitor kedua (extend) / Matikan HDMI.
 -- Pilihan disimpan ke monitors.lua, jadi tetap dipakai saat kabel dicabut-colok.
-hl.bind("SUPER + SHIFT + D", hl.dsp.exec_cmd("/home/ezzar/.config/hypr/scripts/hdmi-mode.sh"),
+local homeDir = HOME or os.getenv("HOME") or ""
+hl.bind("SUPER + SHIFT + D", hl.dsp.exec_cmd(homeDir .. "/.config/hypr/scripts/hdmi-mode.sh"),
     { description = "Display: Mode HDMI (presentasi/extend/off)" })
 
 -- 5. Cast / Wireless Display (Super + K, mirip Win+K di Windows)
@@ -110,8 +111,19 @@ end
 
 -- 9. Screenshot Area via Tombol "Print" (PrtScn)
 -- Tanpa menghapus Super+Shift+S / Super+Print, tombol Print saja langsung membuka region snip SekaiPop
+safe_unbind("Print")
 hl.bind("Print", hl.dsp.exec_cmd(ipcCall .. "region screenshot || grim -g \"$(slurp)\" - | wl-copy"),
     { description = "Utilities: Screen snip area (PrtScn)" })
+
+-- 10. Voice-to-OpenCode global toggle (tanpa pindah workspace, auto-enter)
+-- Super + Space: tekan sekali untuk mulai rekam, tekan lagi untuk stop + transkripsi + langsung kirim ke session OpenCode aktif.
+-- Super + Shift + Space: batalkan rekaman yang sedang berjalan.
+safe_unbind("SUPER + Space")
+hl.bind("SUPER + Space", hl.dsp.exec_cmd("python3 " .. homeDir .. "/.config/hypr/scripts/opencode-voice.py toggle"),
+    { description = "Utilities: Voice to OpenCode (toggle & auto-send)" })
+safe_unbind("SUPER + SHIFT + Space")
+hl.bind("SUPER + SHIFT + Space", hl.dsp.exec_cmd("python3 " .. homeDir .. "/.config/hypr/scripts/opencode-voice.py cancel"),
+    { description = "Utilities (more): Cancel voice recording" })
 
 -- Quick edit keybinds shortcut
 hl.bind("CTRL + SUPER + ALT + Slash", hl.dsp.exec_cmd("xdg-open ~/.config/hypr/custom/keybinds.lua"),

@@ -79,6 +79,8 @@ add_pkg() {
 }
 
 have() { command -v "$1" >/dev/null 2>&1; }
+CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
+DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}"
 
 # cmd <tier> <command> <pkg> [repo] [note]
 cmd() { have "$2"; record "$1" "$2" $((! $? )) "$3" "${4:-pac}" "${5:-}"; }
@@ -150,15 +152,15 @@ if have hyprctl && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
     v=$(hyprctl version 2>/dev/null | grep -oiE 'v?[0-9]+\.[0-9]+(\.[0-9]+)?' | head -n1)
     printf '  %sHyprland running, version: %s%s\n' "$D" "${v:-unknown}" "$Z"
 fi
-if [ -f "$HOME/.config/hypr/hyprland.lua" ]; then
+if [ -f "$CFG/hypr/hyprland.lua" ]; then
     printf '  %sconfig mode: Lua (hyprland.lua)%s\n' "$D" "$Z"
-    if grep -q 'sekaipop_overrides' "$HOME/.config/hypr/hyprland.lua" 2>/dev/null \
-       || grep -rqs 'sekaipop_overrides' "$HOME/.config/hypr" 2>/dev/null; then
+    if grep -q 'sekaipop_overrides' "$CFG/hypr/hyprland.lua" 2>/dev/null \
+       || grep -rqs 'sekaipop_overrides' "$CFG/hypr" 2>/dev/null; then
         record 3 'hyprland.lua loads sekaipop_overrides' 1 "" manual
     else
         record 3 'hyprland.lua loads sekaipop_overrides' 0 "" manual 'add: pcall(require, "sekaipop_overrides") or Settings changes are lost on reload'
     fi
-elif [ -f "$HOME/.config/hypr/hyprland.conf" ]; then
+elif [ -f "$CFG/hypr/hyprland.conf" ]; then
     printf '  %sconfig mode: hyprlang (hyprland.conf); the rice supports both%s\n' "$D" "$Z"
 fi
 
@@ -318,6 +320,8 @@ if have python3; then
 fi
 cmd 2 cava cava pac "visualizer fallback / PC waves"
 any 2 "audio capture for the analyzer" libpulse pac parec pw-record
+cmd 3 pw-record pipewire pac "PipeWire audio capture (voice dictation & analyzer)"
+cmd 2 playerctl playerctl pac "media keys (Hyprland keybinds)"
 cmd 2 ffmpeg ffmpeg pac "thumbnails, song recognition"
 cmd 3 easyeffects easyeffects pac "the 10-band equalizer"
 cmd 3 songrec songrec aur "song recognition"
@@ -329,6 +333,8 @@ section "Updates badge, displays, extras"
 cmd 3 checkupdates pacman-contrib pac "official update count (Arch only)"
 any 3 "AUR helper for the update count (install yay or paru from the AUR)" "" manual yay paru
 cmd 3 nwg-displays nwg-displays pac "extra in Settings > Hyprland > Displays"
+cmd 3 hypridle hypridle pac "idle lock, DPMS, auto-suspend (used by hypr/hypridle.conf)"
+any 3 "display mode menu (Super+Shift+D: wofi / fuzzel / rofi / zenity)" wofi pac wofi fuzzel rofi zenity
 cmd 3 hyprpm hyprland pac "only for the scroll-overview plugin"
 cmd 3 warp-cli cloudflare-warp-bin aur "WARP toggle"
 cmd 3 git git pac
@@ -383,7 +389,7 @@ else
     record 2 "default app for folders (xdg-mime inode/directory)" 0 "" pac "xdg-mime default <your-file-manager>.desktop inode/directory"
 fi
 ic=0
-for d in /usr/share/icons/* "$HOME"/.local/share/icons/* "$HOME"/.icons/*; do
+for d in /usr/share/icons/* "$DATA_DIR"/icons/* "$HOME"/.icons/*; do
     [ -f "$d/index.theme" ] || continue
     case "$(basename "$d")" in hicolor|default|locolor) continue ;; esac
     ic=$((ic + 1))
@@ -404,8 +410,8 @@ if [ -n "${WAYLAND_DISPLAY:-}" ] && have systemctl && systemctl --user show-envi
     fi
 fi
 any 3 "secret service for apps (Discord, browsers, VS Code, saved passwords)" gnome-keyring pac gnome-keyring-daemon keepassxc
-if [ -d "$HOME/.config/hypr" ]; then
-    if grep -rqsE '(qs|quickshell)[[:space:]]+-c[[:space:]]+sekaipop' "$HOME/.config/hypr" 2>/dev/null; then
+if [ -d "$CFG/hypr" ]; then
+    if grep -rqsE '(qs|quickshell)[[:space:]]+-c[[:space:]]+sekaipop' "$CFG/hypr" 2>/dev/null; then
         record 2 "Hyprland autostarts the shell (qs -c sekaipop)" 1 "" manual
     else
         record 2 "Hyprland autostarts the shell (qs -c sekaipop)" 0 "" manual \
@@ -452,7 +458,7 @@ fi
 # --------------------------------------------------------------------------
 section "Rice folder (only if already copied)"
 # --------------------------------------------------------------------------
-RICE="${SEKAIPOP_DIR:-$HOME/.config/quickshell/sekaipop}"
+RICE="${SEKAIPOP_DIR:-$CFG/quickshell/sekaipop}"
 if [ -f "$RICE/shell.qml" ]; then
     printf '  %sfound %s (version %s)%s\n' "$D" "$RICE" "$(cat "$RICE/VERSION" 2>/dev/null || echo '?')" "$Z"
     miss=0

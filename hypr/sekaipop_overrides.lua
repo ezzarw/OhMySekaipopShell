@@ -12,4 +12,4 @@ hl.config({ ["animations"] = { ["enabled"] = true } }) -- sekaipop:hypr:animatio
 hl.config({ ["general"] = { ["layout"] = [==[dwindle]==] } }) -- sekaipop:hypr:general.layout
 hl.animation({ leaf = "workspaces", enabled = true, speed = 7.00, bezier = "menu_decel", style = "slidefadevert" }) -- sekaipop:hypr:animation.workspaces
 hl.config({ ["binds"] = { ["workspace_back_and_forth"] = false } }) -- sekaipop:hypr:binds.workspace_back_and_forth
-pcall(hl.config, { ["general"] = { ["col"] = { ["active_border"] = "rgba(6c87ffee)", ["inactive_border"] = "rgba(26347dcc)" } } }) -- sekaipop:apptheme:hyprland
+pcall(hl.config, { ["general"] = { ["col"] = { ["active_border"] = "rgba(9fb2ffee)", ["inactive_border"] = "rgba(374885cc)" } } }) -- sekaipop:apptheme:hyprland

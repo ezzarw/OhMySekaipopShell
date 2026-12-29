@@ -139,13 +139,13 @@ FEATURES=(
   "matugen|matugen-bin" cava easyeffects
   grim slurp cliphist wtype hyprpicker hyprsunset
   imagemagick tesseract tesseract-data-eng swappy wf-recorder ffmpeg
-  brightnessctl ddcutil zenity kitty
+  brightnessctl ddcutil zenity kitty playerctl
   plasma-nm kde-cli-tools blueman
   dconf glib2 adw-gtk-theme xorg-xrdb
   libcanberra sound-theme-freedesktop pacman-contrib
   go
 )
-OPTIONAL=( python-aubio songrec mpvpaper nwg-displays hypridle nodejs pnpm cloudflare-warp-bin )
+OPTIONAL=( python-aubio songrec mpvpaper nwg-displays hypridle wofi nodejs pnpm cloudflare-warp-bin )
 
 WANT=("${CORE[@]}")
 if [ "$CORE_ONLY" = 0 ]; then
@@ -308,7 +308,7 @@ fi
 # ---------------------------------------------------------------- 3. session glue
 step "3. Hyprland session glue"
 if [ "$SESSION" = 1 ]; then
-    HYPR="$HOME/.config/hypr"
+    HYPR="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
     mode=""
     [ -f "$HYPR/hyprland.lua" ] && mode=lua
     [ -z "$mode" ] && [ -f "$HYPR/hyprland.conf" ] && mode=conf
